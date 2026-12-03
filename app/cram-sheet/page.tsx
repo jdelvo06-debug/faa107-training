@@ -4,6 +4,7 @@ import {
   CRAM_ACS_ROWS,
   CRAM_AIRPORT_SYMBOL_COLORS,
   CRAM_AIRSPACE_ROWS,
+  CRAM_LOADING_PERFORMANCE,
   CRAM_OPERATING_LIMITS,
   CRAM_OPERATIONS_OVER_PEOPLE,
   CRAM_TEST_FORMAT,
@@ -51,6 +52,7 @@ export default function CramSheetPage() {
 
         <p className="mt-3 text-xs text-muted-foreground print:text-gray-700">
           Sources: <a className="underline" href={OFFICIAL_REGULATORY_SOURCES.safetyEventReporting.url}>14 CFR § 107.9</a>
+          {" · "}<a className="underline" href={OFFICIAL_REGULATORY_SOURCES.inFlightEmergency.url}>14 CFR § 107.21</a>
           {" · "}<a className="underline" href="https://www.ecfr.gov/current/title-14/part-107/section-107.29">14 CFR § 107.29</a>
         </p>
         <h3 className="font-semibold text-sm mt-5 mb-2">Operations Over People — Category Snapshot</h3>
@@ -133,6 +135,7 @@ export default function CramSheetPage() {
             ["Wind shear", "Sudden change in wind direction/speed — avoid"],
             ["Battery storage", "Follow the manufacturer’s storage charge and temperature guidance"],
             ["IMSAFE", "Illness, Medication, Stress, Alcohol, Fatigue, Emotion — preflight self-check"],
+            ...CRAM_LOADING_PERFORMANCE.map(({ label, value }) => [label, value]),
           ].map(([label, value]) => (
             <div key={label}>
               <span className="font-semibold">{label}:</span>{" "}
@@ -140,6 +143,10 @@ export default function CramSheetPage() {
             </div>
           ))}
         </div>
+        <p className="mt-3 text-xs text-muted-foreground print:text-gray-700">
+          Loading sources: <a className="underline" href={OFFICIAL_REGULATORY_SOURCES.loadingStudyGuide.url}>FAA Remote Pilot Study Guide, Chapter 4</a>
+          {" · "}<a className="underline" href={OFFICIAL_REGULATORY_SOURCES.preflightPayload.url}>14 CFR § 107.49</a>
+        </p>
       </section>
 
       {/* SECTION 4 — ACS & Test Format */}

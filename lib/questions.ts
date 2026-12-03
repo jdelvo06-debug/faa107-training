@@ -371,6 +371,24 @@ export const moduleQuestions: QuizQuestion[] = [
     explanation: "A puffed battery is damaged and dangerous. It is a fire hazard. Properly dispose of it — never attempt to charge, use, or 'fix' a swollen battery."
   },
   {
+    id: "m7-q6",
+    moduleId: "7",
+    topic: "Loading & Performance",
+    prompt: "At the planned density altitude, the manufacturer allows a 0.6 kg payload. Your camera and mount weigh 0.7 kg. What should you do?",
+    choices: ["Use the higher payload limit for sea level", "Reduce payload or replan for conditions within the manufacturer’s limits", "Count the camera but exclude the mount"],
+    correctIndex: 1,
+    explanation: "The full payload exceeds the limit for the planned conditions by 0.1 kg. Use the manufacturer’s performance data for the actual conditions and include every part of the payload."
+  },
+  {
+    id: "m7-q7",
+    moduleId: "7",
+    topic: "Regulations",
+    prompt: "An in-flight emergency requires immediate action. How far may the remote PIC deviate from a Part 107 rule under § 107.21?",
+    choices: ["Only as far as needed to handle the emergency", "As far as needed to finish the original mission", "Only as far as the FAA preapproved before takeoff"],
+    correctIndex: 0,
+    explanation: GOVERNED_FACTS.inFlightEmergency.deviation
+  },
+  {
     id: "m8-q1",
     moduleId: "8",
     topic: "Operations",
@@ -1162,6 +1180,14 @@ export const examQuestions: QuizQuestion[] = [
     explanation: "Unexpected endurance loss needs investigation. Reduce mission demands and check battery condition, payload weight, wind, and temperature before relying on the aircraft."
   },
   {
+    id: "exam-performance-16",
+    topic: "Loading & Performance",
+    prompt: "A fixed-wing small UAS enters a coordinated, level 60° banked turn. At the same weight and configuration, what happens to load factor and stall speed compared with 1 G?",
+    choices: ["2 G and about 41% higher stall speed", "2 G and unchanged stall speed", "1 G and about 41% higher stall speed"],
+    correctIndex: 0,
+    explanation: `${GOVERNED_FACTS.loadingPerformance.fixedWingTurn} Stall speed increases with the square root of the load factor.`
+  },
+  {
     id: "exam-reg-3",
     topic: "Regulations",
     prompt: "What is the maximum groundspeed allowed for standard Part 107 operations?",
@@ -1264,6 +1290,14 @@ export const examQuestions: QuizQuestion[] = [
     choices: ["Yes, if each drone is below 250 grams", "No, a person may not act as remote PIC or visual observer for more than one small UAS at the same time", "Yes, if all drones remain below 100 ft", "Yes, only in Class G airspace"],
     correctIndex: 1,
     explanation: "Standard Part 107 prohibits a person from acting as remote PIC or visual observer for more than one small UAS operation at a time."
+  },
+  {
+    id: "exam-reg-16",
+    topic: "Regulations",
+    prompt: "The remote PIC deviated from a Part 107 rule during an in-flight emergency under § 107.21. When does § 107.21 itself require a written report of the deviation?",
+    choices: ["Within 10 calendar days after every deviation", "If the FAA Administrator requests it", "Only if the operation took place in controlled airspace"],
+    correctIndex: 1,
+    explanation: `${GOVERNED_FACTS.inFlightEmergency.report} The safety-event reporting requirements in § 107.9 are separate.`
   },
   {
     id: "exam-ops-12",

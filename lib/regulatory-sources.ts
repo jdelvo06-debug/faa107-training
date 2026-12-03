@@ -5,6 +5,8 @@ export const APPROVED_REGULATORY_SOURCE_HOSTS = [
 
 export const REQUIRED_REGULATORY_TOPICS = [
   "part-107-operating-limitations",
+  "in-flight-emergency",
+  "loading-performance",
   "registration",
   "alcohol-drug-restrictions",
   "recurrent-training-certificate-terminology",
@@ -78,6 +80,27 @@ export const OFFICIAL_REGULATORY_SOURCES = {
     authority: "eCFR",
     url: "https://www.ecfr.gov/current/title-14/part-107/section-107.9",
     sourceEditionOrEffectiveDate: "eCFR Title 14 current through 2026-11-30; § 107.9 last amended 2022-12-09",
+  },
+  inFlightEmergency: {
+    id: "ecfr-14-cfr-107-21-in-flight-emergency",
+    title: "14 CFR § 107.21 — In-flight emergency",
+    authority: "eCFR",
+    url: "https://www.ecfr.gov/current/title-14/chapter-I/subchapter-F/part-107/subpart-B/section-107.21",
+    sourceEditionOrEffectiveDate: "Current eCFR text checked 2026-12-03",
+  },
+  preflightPayload: {
+    id: "ecfr-14-cfr-107-49-preflight-actions",
+    title: "14 CFR § 107.49 — Preflight familiarization, inspection, and actions",
+    authority: "eCFR",
+    url: "https://www.ecfr.gov/current/title-14/chapter-I/subchapter-F/part-107/subpart-B/section-107.49",
+    sourceEditionOrEffectiveDate: "Current eCFR text checked 2026-12-03; last amended 2021-01-15",
+  },
+  loadingStudyGuide: {
+    id: "faa-remote-pilot-study-guide-small-uas-loading",
+    title: "FAA Remote Pilot Study Guide, Chapter 4 — Small Unmanned Aircraft Loading",
+    authority: "FAA",
+    url: "https://www.faa.gov/sites/faa.gov/files/uas/resources/policy_library/remote_pilot_study_guide.pdf#page=37",
+    sourceEditionOrEffectiveDate: "FAA-G-8082-22, August 2016, Chapter 4",
   },
   registration: {
     id: "faa-drone-registration-requirements",
@@ -230,6 +253,14 @@ export const GOVERNED_FACTS = {
       "Yield to all aircraft, airborne vehicles, and launch and reentry vehicles",
     safetyEventReportDays: 10,
     propertyDamageThresholdExclusiveDollars: 500,
+  },
+  inFlightEmergency: {
+    deviation: "In an in-flight emergency requiring immediate action, the remote PIC may deviate from a Part 107 rule only as far as needed to handle the emergency.",
+    report: "After a deviation under § 107.21, send a written report of the deviation to the FAA Administrator upon request.",
+  },
+  loadingPerformance: {
+    balance: "Check loaded weight and center of gravity against the manufacturer's limits. Before flight, verify that any payload is secure and does not adversely affect flight characteristics or controllability.",
+    fixedWingTurn: "In a coordinated, level 60° banked turn, a fixed-wing aircraft carries 2 G, and its stall speed is about 41% higher than at 1 G.",
   },
   registration: {
     requiredForPart107: true,
@@ -426,6 +457,44 @@ export const REGULATORY_SOURCE_REGISTRY: readonly RegulatorySourceRecord[] = [
       { path: "lib/cram-sheet-data.ts", notes: "Printable operating-limit summary" },
       { path: "components/study-plan.tsx", notes: "Day-one numeric memory prompt" },
       { path: "research/regulations.md", notes: "Regulatory research summary" },
+    ],
+  },
+  {
+    id: "part-107-in-flight-emergency",
+    topic: "in-flight-emergency",
+    ownerRole: CONTENT_OWNER_ROLE,
+    reviewerRole: INDEPENDENT_REVIEWER_ROLE,
+    lastReviewed: "2026-12-03",
+    reviewTrigger: {
+      cadence: "Quarterly and before each curriculum release",
+      events: ["Amendment to § 107.21 or new FAA emergency deviation guidance"],
+    },
+    sources: [OFFICIAL_REGULATORY_SOURCES.inFlightEmergency],
+    factKeys: ["inFlightEmergency.deviation", "inFlightEmergency.report"],
+    consumerSurfaces: [
+      { path: "lib/course-data.ts", notes: "Module 7 emergency procedures" },
+      { path: "lib/questions.ts", notes: "Emergency authority and reporting questions" },
+      { path: "lib/flashcards.ts", notes: "Emergency deviation review card" },
+      { path: "lib/cram-sheet-data.ts", notes: "Printable emergency rule summary" },
+    ],
+  },
+  {
+    id: "faa-uas-loading-performance",
+    topic: "loading-performance",
+    ownerRole: CONTENT_OWNER_ROLE,
+    reviewerRole: INDEPENDENT_REVIEWER_ROLE,
+    lastReviewed: "2026-12-03",
+    reviewTrigger: {
+      cadence: "Quarterly and before each curriculum release",
+      events: ["Changes to FAA ACS Area IV, FAA loading guidance, or § 107.49(e)"],
+    },
+    sources: [OFFICIAL_REGULATORY_SOURCES.uasAcs, OFFICIAL_REGULATORY_SOURCES.loadingStudyGuide, OFFICIAL_REGULATORY_SOURCES.preflightPayload],
+    factKeys: ["loadingPerformance.balance", "loadingPerformance.fixedWingTurn"],
+    consumerSurfaces: [
+      { path: "lib/course-data.ts", notes: "Module 7 loading and aircraft performance lesson" },
+      { path: "lib/questions.ts", notes: "Performance-data and fixed-wing turn questions" },
+      { path: "lib/flashcards.ts", notes: "Weight and balance review card" },
+      { path: "lib/cram-sheet-data.ts", notes: "Printable loading and performance review" },
     ],
   },
   {

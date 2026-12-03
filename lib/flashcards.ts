@@ -301,6 +301,20 @@ export const flashcards: Flashcard[] = [
     back: "A tailwind outbound can mean a slower return into a headwind. Use aircraft performance and actual winds to budget a landing reserve. There is no universal battery percentage for turning back."
   },
   {
+    id: "fc-7-weight-balance",
+    moduleId: "7",
+    topic: "Loading & Performance",
+    front: "What must you check before flying with a payload?",
+    back: GOVERNED_FACTS.loadingPerformance.balance
+  },
+  {
+    id: "fc-7-emergency-deviation",
+    moduleId: "7",
+    topic: "Regulations",
+    front: "When can you deviate from Part 107, and when do you report the deviation?",
+    back: `${GOVERNED_FACTS.inFlightEmergency.deviation} ${GOVERNED_FACTS.inFlightEmergency.report}`
+  },
+  {
     id: "fc-8-decide",
     moduleId: "8",
     topic: "Operations",

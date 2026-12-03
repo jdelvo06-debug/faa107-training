@@ -44,6 +44,8 @@ Each registry record assigns two roles:
 | Stable record ID | Topic | Last reviewed | Routine review | Event-driven trigger |
 |---|---|---:|---|---|
 | `part-107-operating-limitations` | Part 107 operating limits, safety event reporting, and small-UAS weight | 2026-12-02 | Quarterly and before curriculum release | Amendment to 14 CFR §§ 1.1, 107.9, 107.37, or 107.51, or new FAA limitation guidance |
+| `part-107-in-flight-emergency` | Emergency deviation authority and reporting | 2026-12-03 | Quarterly and before curriculum release | § 107.21 amendment or new FAA emergency deviation guidance |
+| `faa-uas-loading-performance` | Weight and balance, manufacturer performance data, and fixed-wing turns | 2026-12-03 | Quarterly and before curriculum release | FAA ACS Area IV, FAA loading guidance, or § 107.49(e) change |
 | `part-107-registration` | Part 107 registration | 2026-07-14 | Quarterly and before curriculum release | Registration rule, DroneZone fee, term, eligibility, or category change |
 | `part-107-alcohol-drug-restrictions` | Alcohol and drug restrictions | 2026-07-14 | Quarterly and before curriculum release | Amendment to 14 CFR §§ 107.27 or 91.17 |
 | `part-107-recency-certificate-terminology` | Certificate status and aeronautical knowledge recency | 2026-07-14 | Quarterly and before curriculum release | § 107.65, FAA course-code, eligibility-path, or certificate-status change |
@@ -65,6 +67,10 @@ The registry's `reviewTrigger` and `consumerSurfaces` fields are the detailed ma
 8. Obtain independent source-and-wording review before release. Keep local, committed, pushed, and deployed state separate in the handoff.
 
 For a future-effective rule, retain the current fact until the effective date unless the product explicitly presents both states with dates. Never silently teach a proposal as current law. If an official page conflicts with current rule text, use the rule text for the legal requirement and describe the FAA page only as guidance; escalate material conflicts for review.
+
+## Releasing new curriculum IDs
+
+Keep existing IDs for previously saved progress and exam reviews. When adding slides, quizzes, exam questions, or flashcards, check the private progress validators in `supabase/migrations/`. Apply any backward-compatible validator update before releasing the corresponding content. Verify that the original IDs and totals still sync alongside the new ones.
 
 ## Freshness checklist
 

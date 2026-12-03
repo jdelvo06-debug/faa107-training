@@ -64,6 +64,11 @@ export const CRAM_OPERATING_LIMITS = [
     value: SAFETY_EVENT_REPORTING_SUMMARY,
   },
   {
+    id: "emergency-deviation",
+    label: "In-flight emergency (§ 107.21)",
+    value: `${GOVERNED_FACTS.inFlightEmergency.deviation} ${GOVERNED_FACTS.inFlightEmergency.report}`,
+  },
+  {
     id: "remote-id",
     label: "Remote ID",
     value: "Required for most operations",
@@ -71,6 +76,11 @@ export const CRAM_OPERATING_LIMITS = [
 ] as const;
 
 export const CRAM_OPERATIONS_OVER_PEOPLE = OPERATIONS_OVER_PEOPLE_SUMMARIES;
+
+export const CRAM_LOADING_PERFORMANCE = [
+  { label: "Loading and balance", value: GOVERNED_FACTS.loadingPerformance.balance },
+  { label: "Fixed-wing turns", value: GOVERNED_FACTS.loadingPerformance.fixedWingTurn },
+] as const;
 
 export const CRAM_AIRSPACE_ROWS = [
   {

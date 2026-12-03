@@ -366,7 +366,8 @@ test("browser recovery reconciles legacy combined reviews and counts each catalo
   try {
     progressStorage.setProgressOwner(null);
     assert.deepEqual(progressStorage.getProgress().flashcards, expected);
-    assert.deepEqual(getFlashcardTotals(progressStorage.getProgress()), { total: 61, reviewed: 3, known: 3, unknown: 0 });
+    const { flashcards } = loadTypeScriptModule("lib/flashcards");
+    assert.deepEqual(getFlashcardTotals(progressStorage.getProgress()), { total: flashcards.length, reviewed: 3, known: 3, unknown: 0 });
     const locks = new ImmediateLocks();
     const { claim } = await claimAnonymousProgress(storage, locks, USER_A, NOW);
     assert.deepEqual(claim.snapshot.flashcards, expected);

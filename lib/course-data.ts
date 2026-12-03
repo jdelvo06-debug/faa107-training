@@ -1839,12 +1839,17 @@ const moduleBlueprints = [
       },
       {
         id: "m7-3",
-        kicker: "Performance Factors",
-        title: "Aircraft Performance Depends on Conditions",
+        kicker: "Loading & Performance",
+        title: "Check Weight, Balance, and Aircraft Performance",
         blocks: [
           {
             type: "paragraph",
             text: "Your drone's performance is not constant. Temperature, altitude, payload weight, battery age, wind, and flight mode all affect range, endurance, speed, and maneuverability. The pilot must account for all of these."
+          },
+          {
+            type: "callout",
+            title: "Check the center of gravity (CG)",
+            text: `${GOVERNED_FACTS.loadingPerformance.balance} A payload mounted off-center or allowed to shift can move the CG and reduce stability or control margin even when total weight is within limits. A multirotor may need unequal motor thrust just to hold a level attitude.`
           },
           {
             type: "table",
@@ -1860,11 +1865,25 @@ const moduleBlueprints = [
           },
           {
             type: "callout",
+            title: "Worked example with manufacturer performance data",
+            text: "Suppose the manufacturer’s performance data allows a 1.2 kg payload in mild conditions and 0.8 kg at the planned hot, high-elevation site. A camera and mount totaling 0.9 kg exceed the site limit by 0.1 kg. Use a lighter load or replan for conditions within the aircraft’s limits. Then verify weight and balance and check that the planned flight leaves a landing reserve. These example limits are for practice."
+          },
+          {
+            type: "callout",
+            title: "Fixed-wing turns and stall speed",
+            text: `Load factor is the ratio of lift to aircraft weight. In a level turn, the wing must produce more lift as bank increases to keep enough lift acting upward. ${GOVERNED_FACTS.loadingPerformance.fixedWingTurn} Stall speed scales with the square root of load factor, so a 30-knot stall speed at 1 G becomes about 42 knots in this turn at the same weight and configuration. A wing stalls when it exceeds its critical angle of attack. For multirotors, use the manufacturer’s limits and procedures.`
+          },
+          {
+            type: "callout",
             title: "Return-to-home planning",
             text: "Plan for a slower return into the wind and enough energy left for landing. Use the aircraft’s performance, the wind, and your landing reserve to decide when to turn back. A fixed battery percentage cannot account for those conditions."
           }
         ],
-        sources: [ecfrPreflightSource]
+        sources: [
+          { label: OFFICIAL_REGULATORY_SOURCES.loadingStudyGuide.title, href: OFFICIAL_REGULATORY_SOURCES.loadingStudyGuide.url },
+          { label: OFFICIAL_REGULATORY_SOURCES.preflightPayload.title, href: OFFICIAL_REGULATORY_SOURCES.preflightPayload.url },
+          FAA_UAS_ACS_SOURCE,
+        ]
       },
       {
         id: "m7-4",
@@ -1932,6 +1951,15 @@ const moduleBlueprints = [
             text: "Emergencies in drone operations happen fast. The difference between a controlled outcome and a bad day is whether you rehearsed the response before you needed it."
           },
           {
+            type: "callout",
+            title: "Emergency authority and reporting under § 107.21",
+            text: `${GOVERNED_FACTS.inFlightEmergency.deviation} ${GOVERNED_FACTS.inFlightEmergency.report} Separately, check whether the event triggers the safety-event reporting requirements in § 107.9.`
+          },
+          {
+            type: "paragraph",
+            text: "Example: A battery failure requires an immediate landing. If the safest available response requires a deviation from a Part 107 rule, limit the deviation to what is needed to handle the emergency. Return to compliance as soon as you can do so safely."
+          },
+          {
             type: "table",
             headers: ["Emergency scenario", "Recommended immediate action"],
             rows: [
@@ -1949,7 +1977,10 @@ const moduleBlueprints = [
             text: "In every emergency, the priority is: protect people on the ground first, protect other aircraft second, protect property third."
           }
         ],
-        sources: [faaCommercialSource]
+        sources: [
+          { label: OFFICIAL_REGULATORY_SOURCES.inFlightEmergency.title, href: OFFICIAL_REGULATORY_SOURCES.inFlightEmergency.url },
+          { label: OFFICIAL_REGULATORY_SOURCES.safetyEventReporting.title, href: OFFICIAL_REGULATORY_SOURCES.safetyEventReporting.url },
+        ]
       },
       {
         id: "m7-7",

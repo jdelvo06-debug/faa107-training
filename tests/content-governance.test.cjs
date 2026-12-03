@@ -86,6 +86,63 @@ function flashcardById(id) {
   return card;
 }
 
+test("Module 7 teaches and assesses loading, performance data, and emergency deviations", () => {
+  const { GOVERNED_FACTS, OFFICIAL_REGULATORY_SOURCES } = loadTypeScriptModule("lib/regulatory-sources");
+  const { CRAM_OPERATING_LIMITS, CRAM_LOADING_PERFORMANCE } = loadTypeScriptModule("lib/cram-sheet-data");
+  const performanceSlide = slideById("m7-3");
+  const emergencySlide = slideById("m7-6");
+  const performanceText = JSON.stringify(performanceSlide.blocks);
+  const emergencyText = JSON.stringify(emergencySlide.blocks);
+
+  assert.match(performanceText, /center of gravity/i);
+  assert.match(performanceText, /manufacturer.s performance data/i);
+  assert.match(performanceText, /ratio of lift to aircraft weight/i);
+  assert.match(performanceText, /2 G.*41%/);
+  assert.match(performanceText, /multirotor/i);
+  assert.ok(performanceSlide.sources.some(({ href }) => href === OFFICIAL_REGULATORY_SOURCES.loadingStudyGuide.url));
+  assert.ok(emergencySlide.sources.some(({ href }) => href === OFFICIAL_REGULATORY_SOURCES.inFlightEmergency.url));
+  const emergency = GOVERNED_FACTS.inFlightEmergency;
+  for (const summary of [emergency.deviation, emergency.report]) {
+    assert.ok(emergencyText.includes(summary));
+    assert.ok(flashcardById("fc-7-emergency-deviation").back.includes(summary));
+    assert.ok(CRAM_OPERATING_LIMITS.find(({ id }) => id === "emergency-deviation").value.includes(summary));
+  }
+  assert.match(emergency.deviation, /in-flight emergency requiring immediate action.*only as far as needed/i);
+  assert.match(emergency.report, /written report.*to the FAA Administrator upon request/i);
+  assert.ok(CRAM_LOADING_PERFORMANCE.some(({ value }) => value.includes(GOVERNED_FACTS.loadingPerformance.fixedWingTurn)));
+  assert.match(flashcardById("fc-7-weight-balance").back, /center of gravity/i);
+  const cases = [
+    ["m7-q6", /reduce payload or replan/i],
+    ["m7-q7", /only as far as needed/i],
+    ["exam-performance-16", /2 G.*about 41% higher/i],
+    ["exam-reg-16", /if the FAA Administrator requests/i],
+  ];
+  for (const [id, answer] of cases) {
+    const question = questionById(id);
+    assert.match(question.choices[question.correctIndex], answer);
+  }
+});
+
+test("the Module 7 migration accepts the lesson’s new reviews and assessment IDs", () => {
+  const { moduleQuestions, examQuestions } = loadTypeScriptModule("lib/questions");
+  const { flashcards } = loadTypeScriptModule("lib/flashcards");
+  const directory = path.join(root, "supabase/migrations");
+  const filename = fs.readdirSync(directory).find((name) => name.endsWith("_module_7_loading_emergency_coverage.sql"));
+  assert.ok(filename, "Missing Module 7 progress migration");
+  const sql = fs.readFileSync(path.join(directory, filename), "utf8");
+
+  const quizCount = Number(sql.match(/when '7' then (\d+)/)[1]);
+  assert.equal(quizCount, moduleQuestions.filter(({ moduleId }) => moduleId === "7").length);
+  const cardIds = sql.match(/when '7' then array\[(.+)\]/)[1].match(/fc-[\w-]+/g);
+  assert.deepEqual(cardIds, flashcards.filter(({ moduleId }) => moduleId === "7").map(({ id }) => id));
+  for (const topic of ["performance", "reg"]) {
+    const max = Number(sql.match(new RegExp(`when '${topic}' then (\\d+)`))[1]);
+    const bank = examQuestions.filter(({ id }) => id.startsWith(`exam-${topic}-`));
+    assert.deepEqual(new Set(bank.map(({ id }) => id)), new Set(Array.from({ length: max }, (_, i) => `exam-${topic}-${i + 1}`)));
+  }
+  assert.equal(Number(sql.match(/total_value > (\d+)/)[1]), examQuestions.length);
+});
+
 test("route numbering and Class C answer keys match the FAA AIM across lessons and cards", () => {
   const mtrAnswer = questionById("m3-q5");
   assert.match(mtrAnswer.choices[mtrAnswer.correctIndex], /at least one segment above 1,500 ft AGL/i);
@@ -162,6 +219,8 @@ test(
     } = loadTypeScriptModule("lib/regulatory-sources");
     const expectedTopics = [
       "part-107-operating-limitations",
+      "in-flight-emergency",
+      "loading-performance",
       "registration",
       "alcohol-drug-restrictions",
       "recurrent-training-certificate-terminology",
