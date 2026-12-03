@@ -107,6 +107,12 @@ export const CRAM_LOADING_PERFORMANCE = [
   { label: "Fixed-wing turns", value: GOVERNED_FACTS.loadingPerformance.fixedWingTurn },
 ] as const;
 
+export const CRAM_AIRPORT_RADIO_AND_TRAFFIC = [
+  { label: "CTAF monitoring", value: GOVERNED_FACTS.airportRadioAndTraffic.monitoring },
+  { label: "Aviation VHF transmissions", value: GOVERNED_FACTS.airportRadioAndTraffic.transmission },
+  { label: "Airport traffic and right of way", value: GOVERNED_FACTS.airportRadioAndTraffic.trafficAvoidance },
+] as const;
+
 export const CRAM_AIRSPACE_ROWS = [
   {
     className: "Class B",

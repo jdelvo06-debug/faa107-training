@@ -49,6 +49,22 @@ const faaAirspaceSource = {
   href: "https://www.faa.gov/air_traffic/publications/"
 };
 
+const airportTrafficSources = [
+  OFFICIAL_REGULATORY_SOURCES.faaFlyingNearAirports,
+  OFFICIAL_REGULATORY_SOURCES.rightOfWay,
+  OFFICIAL_REGULATORY_SOURCES.airportTrafficInterference,
+].map(({ title, url }) => ({ label: title, href: url }));
+
+const airportRadioSources = [
+  OFFICIAL_REGULATORY_SOURCES.airportAdvisoryPractices,
+  OFFICIAL_REGULATORY_SOURCES.aviationStationLicense,
+].map(({ title, url }) => ({ label: title, href: url }));
+
+const airportAirspaceSource = {
+  label: OFFICIAL_REGULATORY_SOURCES.controlledAirspace.title,
+  href: OFFICIAL_REGULATORY_SOURCES.controlledAirspace.url,
+};
+
 const faaTfrSource = {
   label: "FAA: Temporary Flight Restrictions",
   href: "https://tfr.faa.gov/"
@@ -1272,20 +1288,19 @@ const moduleBlueprints = [
             type: "table",
             headers: ["Characteristic", "Towered", "Non-Towered"],
             rows: [
-              ["ATC services", "Full ATC instructions and clearances", "None — pilots self-announce"],
+              ["Tower service", "Operating control tower", "No operating control tower"],
               ["Frequencies", "Tower, ground, clearance delivery", "CTAF (Common Traffic Advisory Frequency)"],
-              ["Drone authorization", "Required if in Class B, C, or D airspace", "Not required if in Class G"],
-              ["Pilot communication", "Required two-way radio for manned aircraft", "Self-announce position and intentions"],
-              ["Sectional symbol", "Blue", "Magenta"]
+              ["Drone authorization", "Check the site's airspace and current restrictions", "Check the site's airspace and current restrictions"],
+              ["Crewed-aircraft communication", "Communicate with ATC as required", "Pilots commonly announce positions and intentions on CTAF"],
             ]
           },
           {
             type: "callout",
             title: "Drone pilot rule",
-            text: `You can operate near a non-towered airport without authorization if you are in Class G. But you still must ${GOVERNED_FACTS.operatingLimitations.rightOfWaySummary.toLowerCase()}.`
+            text: `${GOVERNED_FACTS.airspaceWeather.authorizationSummary} Sectionals show airports that have a control tower in blue, including part-time towers. Check the published hours and current airspace separately. ${GOVERNED_FACTS.airportRadioAndTraffic.trafficAvoidance}`
           }
         ],
-        sources: [faaAirspaceSource, faaSuasSource]
+        sources: [airportAirspaceSource, ...airportTrafficSources, faaSuasSource]
       },
       {
         id: "m5-2",
@@ -1294,24 +1309,22 @@ const moduleBlueprints = [
         blocks: [
           {
             type: "paragraph",
-            text: "Towered airports are surrounded by controlled airspace (Class B, C, or D). Part 107 pilots must obtain authorization before flying in that airspace. Even if operating just outside the boundary, maintain heightened awareness of arriving and departing traffic."
+            text: `${GOVERNED_FACTS.airspaceWeather.authorizationSummary} Request airspace authorization via LAANC where available or through FAA DroneZone. Follow any coordination instructions in the authorization.`
           },
           {
             type: "bullets",
             items: [
-              "Class D authorization is typically the most accessible for drone pilots — LAANC often supports instant approval.",
-              "Never fly across approach or departure corridors even if technically outside controlled airspace.",
-              "Monitor the tower frequency if you have a capable receiver — situational awareness is free.",
-              "A drone near a final approach path creates a collision hazard even if you are legally outside the airspace."
+              GOVERNED_FACTS.airportRadioAndTraffic.trafficAvoidance,
+              "Use receive-only monitoring of the published tower frequency as an extra source of information. Keep scanning visually, including outside the controlled airspace boundary.",
             ]
           },
           {
             type: "callout",
-            title: "Practical wisdom",
-            text: "Authorization gets you legal access. Good judgment keeps you safe. These are not the same thing."
+            title: "Authority to transmit",
+            text: GOVERNED_FACTS.airportRadioAndTraffic.transmission
           }
         ],
-        sources: [faaAirspaceSource]
+        sources: [airportAirspaceSource, ...airportTrafficSources, ...airportRadioSources]
       },
       {
         id: "m5-3",
@@ -1320,25 +1333,25 @@ const moduleBlueprints = [
         blocks: [
           {
             type: "paragraph",
-            text: "At non-towered airports, pilots use a Common Traffic Advisory Frequency (CTAF) to self-announce their position and intentions. Manned aircraft call out taxiing, takeoff, pattern entry, and landing. Drone pilots operating nearby should listen when possible."
+            text: "At non-towered airports, aircraft pilots commonly use the Common Traffic Advisory Frequency (CTAF) to announce their position and intentions. Drone pilots can monitor that frequency for additional information."
           },
           {
             type: "table",
             headers: ["CTAF component", "How pilots use it"],
             rows: [
-              ["Frequency", "Published on sectional or in chart supplement — typically 122.7, 122.8, or 122.9 MHz"],
-              ["Self-announce", "\"Summerville traffic, Cessna 172 five miles south, inbound for landing, Summerville\""],
-              ["UNICOM", "May share the same frequency — used for airport services, fuel, parking"],
-              ["MULTICOM", "122.9 MHz — used at airports without a dedicated UNICOM/CTAF"]
+              ["CTAF", "Check the Chart Supplement for the designated frequency, including when a part-time tower is closed."],
+              ["Self-announcement", "Aircraft pilots may report their position on arrival, departure, or in the pattern."],
+              ["UNICOM", "An air-ground advisory station. Its frequency can be designated as the CTAF."],
+              ["MULTICOM", "122.9 MHz is used for self-announcements at airports with no tower, flight service station, or UNICOM."]
             ]
           },
           {
             type: "callout",
-            title: "Drone pilot habit",
-            text: "If you can hear the CTAF, you know who is in the pattern. This is gold for avoiding conflicts."
+            title: "When the frequency is quiet",
+            text: `${GOVERNED_FACTS.airportRadioAndTraffic.monitoring} ${GOVERNED_FACTS.airportRadioAndTraffic.transmission}`
           }
         ],
-        sources: [faaAirspaceSource]
+        sources: airportRadioSources
       },
       {
         id: "m5-4",
@@ -1355,7 +1368,7 @@ const moduleBlueprints = [
               "Downwind leg: Parallel to the runway, opposite direction of landing. This is where most pattern traffic flies.",
               "Base leg: 90° turn from downwind toward the runway. Aircraft descending and slowing.",
               "Final approach: Straight-in toward the runway. Lowest altitude — prime conflict zone for drones.",
-              "Pattern altitude: Typically 1,000 ft AGL for piston aircraft. Your 400 ft limit puts you well below pattern altitude, but not below the approach path.",
+              "Pattern altitude: Often 1,000 ft AGL for piston aircraft. Check published local procedures. Arrivals and departures cross lower altitudes.",
               "\"RP\" on a sectional means right pattern — all turns are to the right. Otherwise standard left pattern."
             ]
           },
@@ -1368,10 +1381,10 @@ const moduleBlueprints = [
           {
             type: "callout",
             title: "Conflict zone",
-            text: "A drone at 400 ft AGL one mile from a runway threshold is directly beneath the final approach path. Aircraft on final are committed to land and have limited ability to see or avoid."
+            text: "An aircraft on approach or departure can cross the altitude of a nearby drone. Plan your flight to stay well clear of these paths and yield if a conflict develops."
           }
         ],
-        sources: [faaSuasSource]
+        sources: [faaSuasSource, ...airportTrafficSources]
       },
       {
         id: "m5-5",
@@ -1443,25 +1456,24 @@ const moduleBlueprints = [
         blocks: [
           {
             type: "paragraph",
-            text: "CTAF is the frequency pilots use to communicate with each other at non-towered airports. UNICOM is a frequency used to reach ground-based services (fuel, parking, FBO). At many small airports, the CTAF and UNICOM share the same frequency."
+            text: "CTAF is the designated traffic advisory frequency at an airport without an operating tower. UNICOM is a nongovernment air-ground station that may provide airport advisories and information. A UNICOM frequency can also be designated as the CTAF."
           },
           {
             type: "bullets",
             items: [
-              "CTAF = pilot-to-pilot communication. Self-announce position, pattern entry, landings.",
-              "UNICOM = pilot-to-ground communication. Fuel truck, parking, weather info.",
-              "Shared frequency is common at airports with limited infrastructure.",
-              "MULTICOM (122.9 MHz) is the fallback when no CTAF or UNICOM is published.",
-              "Drone pilots: listening to CTAF gives you a mental picture of who is flying where."
+              "CTAF calls can include position, traffic pattern entry, and landing intentions.",
+              "UNICOM can provide local information such as wind direction and the recommended runway.",
+              "MULTICOM on 122.9 MHz is used for self-announcements where there is no tower, flight service station, or UNICOM.",
+              GOVERNED_FACTS.airportRadioAndTraffic.monitoring,
             ]
           },
           {
             type: "callout",
-            title: "Exam note",
-            text: "The FAA test may ask you to distinguish between CTAF and UNICOM. CTAF = traffic, UNICOM = services."
+            title: "Authority to transmit",
+            text: GOVERNED_FACTS.airportRadioAndTraffic.transmission
           }
         ],
-        sources: [faaAirspaceSource]
+        sources: airportRadioSources
       },
       {
         id: "m5-8",
@@ -1504,19 +1516,18 @@ const moduleBlueprints = [
             type: "bullets",
             items: [
               "Class G areas near airports may have more manned traffic than you expect — especially near flight schools.",
-              "Helicopters can operate at any altitude and do not follow runway traffic patterns.",
-              "Flight training aircraft repeatedly fly the same pattern — learn the local rhythm.",
-              "A visual observer who knows aviation can spot pattern traffic faster than you can.",
-              "If you hear an engine getting louder, descend immediately and locate the aircraft."
+              "Helicopters may use different traffic patterns or approaches. Check local procedures and scan beyond the fixed-wing pattern.",
+              "Brief any visual observer on the expected traffic and how to report a potential conflict promptly.",
+              GOVERNED_FACTS.airportRadioAndTraffic.trafficAvoidance,
             ]
           },
           {
             type: "callout",
-            title: "Risk management",
-            text: "The FAA is not asking you to avoid all airports. It is asking you to manage risk like a professional. Know the traffic, know the frequencies, and know when to stand down."
+            title: "If an aircraft could conflict",
+            text: "Give way promptly and keep the drone well clear of the other aircraft. Land the drone safely if needed. Choose a different site or time if you cannot keep the operation clear of airport traffic."
           }
         ],
-        sources: [faaAirspaceSource, faaPilotSource]
+        sources: airportTrafficSources
       },
       {
         id: "m5-10",
@@ -1527,21 +1538,19 @@ const moduleBlueprints = [
             type: "diagram",
             title: "Airport proximity assessment",
             items: [
-              "Check sectional: Is the operating site inside or near controlled airspace?",
-              "Identify the nearest airports within 5 miles — note towered vs. non-towered.",
-              "Check the chart supplement for frequencies, hours, and traffic pattern details.",
-              "If Class B/C/D: obtain authorization via LAANC or manual application.",
-              "If non-towered in Class G: monitor CTAF if possible, remain below pattern altitude.",
-              "Document airport proximity in your preflight log."
+              "Check the sectional, current restrictions, and tower operating hours. Review the Chart Supplement for frequencies and local traffic patterns.",
+              GOVERNED_FACTS.airspaceWeather.authorizationSummary,
+              GOVERNED_FACTS.airportRadioAndTraffic.trafficAvoidance,
+              GOVERNED_FACTS.airportRadioAndTraffic.monitoring,
             ]
           },
           {
             type: "callout",
-            title: "Bottom line",
-            text: "Airport awareness is not paranoia — it is professional discipline. Every pilot, manned or unmanned, shares this sky."
+            title: "When to change the plan",
+            text: "Choose a different location or time if you cannot stay clear of traffic, takeoffs, and landings."
           }
         ],
-        sources: [faaSuasSource, faaAirspaceSource]
+        sources: [airportAirspaceSource, ...airportTrafficSources, ...airportRadioSources]
       }
     ]
   },

@@ -363,7 +363,7 @@ export const moduleQuestions: QuizQuestion[] = [
     prompt: "What does CTAF stand for and what is its primary purpose?",
     choices: ["Central Traffic Authorization Form — filing flight plans", "Common Traffic Advisory Frequency — pilot-to-pilot communication at non-towered airports", "Controlled Terminal Approach Fix — instrument approaches", "Commercial Traffic Access Frequency — airport business operations"],
     correctIndex: 1,
-    explanation: "CTAF is the Common Traffic Advisory Frequency. Pilots use it at non-towered airports to self-announce position and intentions."
+    explanation: `Pilots use the Common Traffic Advisory Frequency at non-towered airports to announce position and intentions. ${GOVERNED_FACTS.airportRadioAndTraffic.monitoring}`
   },
   {
     id: "m5-q2",
@@ -397,9 +397,22 @@ export const moduleQuestions: QuizQuestion[] = [
     moduleId: "5",
     topic: "Operations",
     prompt: "What is the correct relationship between UNICOM and CTAF?",
-    choices: ["UNICOM replaces CTAF at towered airports", "CTAF is for traffic advisories; UNICOM is for airport services", "They are the same thing with different names", "UNICOM is only used by military aircraft"],
+    choices: ["UNICOM replaces CTAF at towered airports", "CTAF is a designated advisory frequency, and a UNICOM station's frequency can also be the CTAF", "They are the same thing with different names", "UNICOM is only used by military aircraft"],
     correctIndex: 1,
-    explanation: "CTAF = pilot-to-pilot traffic communication. UNICOM = pilot-to-ground for services like fuel and parking. They often share the same frequency."
+    explanation: "CTAF is the designated frequency for airport traffic advisories. UNICOM is an air-ground station that can provide airport information. The UNICOM frequency may also be designated as the CTAF."
+  },
+  {
+    id: "m5-q6",
+    moduleId: "5",
+    topic: "Operations",
+    prompt: "You are flying a drone near a non-towered airport in Class G. The CTAF is quiet, but you see an airplane on final approach that could conflict with your drone. What should you do?",
+    choices: [
+      "Continue as long as you stay below the published pattern altitude",
+      "Give way immediately, stay well clear of the airplane, and land safely if needed",
+      "Hold your position until the airplane makes a radio call",
+    ],
+    correctIndex: 1,
+    explanation: `${GOVERNED_FACTS.airportRadioAndTraffic.monitoring} ${GOVERNED_FACTS.airportRadioAndTraffic.trafficAvoidance}`
   },
   {
     id: "m6-q1",
@@ -893,7 +906,7 @@ export const examQuestions: QuizQuestion[] = [
     prompt: "At a non-towered airport, where should a drone pilot operating nearby tune to hear manned traffic?",
     choices: ["ATIS frequency", "CTAF", "Approach control", "Ground control"],
     correctIndex: 1,
-    explanation: "CTAF is used at non-towered airports for pilot-to-pilot communication. Monitoring it helps drone pilots track traffic in the pattern."
+    explanation: `CTAF is the designated traffic advisory frequency. ${GOVERNED_FACTS.airportRadioAndTraffic.monitoring} ${GOVERNED_FACTS.airportRadioAndTraffic.transmission}`
   },
   {
     id: "exam-ops-5",
@@ -901,15 +914,15 @@ export const examQuestions: QuizQuestion[] = [
     prompt: "A drone pilot is flying at 300 ft AGL one mile from a runway threshold in Class G. What is the primary hazard?",
     choices: ["FAA radar tracking", "Aircraft on final approach may pass through that altitude", "Battery overheating", "GPS signal loss"],
     correctIndex: 1,
-    explanation: "Aircraft on final approach descend through 300 ft near the runway. A drone at that location and altitude is in a high-conflict zone."
+    explanation: `Aircraft may pass through a drone's altitude on approach or departure. Being below the published pattern altitude does not establish separation. ${GOVERNED_FACTS.airportRadioAndTraffic.trafficAvoidance}`
   },
   {
     id: "exam-ops-6",
     topic: "Operations",
-    prompt: "What frequency does a pilot use at an airport with no published CTAF or UNICOM?",
+    prompt: "At an airport with no control tower, flight service station, or UNICOM station on the field, which frequency does the FAA AIM specify for aircraft self-announcements?",
     choices: ["121.5 MHz emergency", "122.9 MHz MULTICOM", "123.45 MHz air-to-air", "126.7 MHz FSS"],
     correctIndex: 1,
-    explanation: "122.9 MHz is the MULTICOM frequency — the standard fallback for airports without a published CTAF or UNICOM."
+    explanation: `FAA AIM 4-1-9 specifies MULTICOM 122.9 MHz for aircraft self-announcements in this situation. Consult the Chart Supplement for the specific airport. ${GOVERNED_FACTS.airportRadioAndTraffic.transmission}`
   },
   {
     id: "exam-ops-7",

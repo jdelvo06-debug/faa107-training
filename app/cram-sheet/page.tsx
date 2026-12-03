@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import styles from "@/components/modern-flight-school.module.css";
 import {
   CRAM_ACS_ROWS,
+  CRAM_AIRPORT_RADIO_AND_TRAFFIC,
   CRAM_AIRPORT_SYMBOL_COLORS,
   CRAM_AIRSPACE_ROWS,
   CRAM_LOADING_PERFORMANCE,
@@ -115,6 +116,22 @@ export default function CramSheetPage() {
           <div><span className="font-semibold">Typical Class C core:</span> {TYPICAL_CLASS_C_CORE}</div>
           <div><span className="font-semibold">Class E floor:</span> 700 ft AGL (shaded magenta), 1,200 ft AGL (shaded blue)</div>
         </div>
+        <h3 className="mt-4 mb-2 text-sm font-semibold">Airport Radio &amp; Traffic</h3>
+        <div className="grid gap-2 text-sm">
+          {CRAM_AIRPORT_RADIO_AND_TRAFFIC.map(({ label, value }) => (
+            <div key={label}>
+              <span className="font-semibold">{label}</span>{" "}
+              <span className="text-muted-foreground print:text-gray-700">{value}</span>
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 text-xs text-muted-foreground print:text-gray-700">
+          <a className="underline" href={OFFICIAL_REGULATORY_SOURCES.airportAdvisoryPractices.url}>FAA AIM 4-1-9</a>
+          {" · "}<a className="underline" href={OFFICIAL_REGULATORY_SOURCES.rightOfWay.url}>14 CFR § 107.37</a>
+          {" · "}<a className="underline" href={OFFICIAL_REGULATORY_SOURCES.controlledAirspace.url}>14 CFR § 107.41</a>
+          {" · "}<a className="underline" href={OFFICIAL_REGULATORY_SOURCES.airportTrafficInterference.url}>14 CFR § 107.43</a>
+          {" · "}<a className="underline" href={OFFICIAL_REGULATORY_SOURCES.aviationStationLicense.url}>47 CFR § 87.18</a>
+        </p>
       </section>
 
       {/* SECTION 3 — Weather */}

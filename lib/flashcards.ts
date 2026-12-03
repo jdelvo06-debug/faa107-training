@@ -218,14 +218,14 @@ export const flashcards: Flashcard[] = [
     moduleId: "5",
     topic: "Operations",
     front: "CTAF",
-    back: "Common Traffic Advisory Frequency — used by pilots to self-announce position and intentions at non-towered airports."
+    back: `Common Traffic Advisory Frequency. Aircraft pilots may announce their position and intentions at non-towered airports. ${GOVERNED_FACTS.airportRadioAndTraffic.monitoring}`
   },
   {
     id: "fc-5-unicom",
     moduleId: "5",
     topic: "Operations",
     front: "UNICOM",
-    back: "Universal Communications — frequency used to reach ground-based airport services like fuel, parking, and FBO. Often shares the CTAF frequency."
+    back: "A nongovernment air-ground station that can provide airport advisories and information. Its frequency may also be designated as the CTAF."
   },
   {
     id: "fc-5-traffic-pattern",
@@ -246,7 +246,7 @@ export const flashcards: Flashcard[] = [
     moduleId: "5",
     topic: "Operations",
     front: "MULTICOM",
-    back: "122.9 MHz — the fallback frequency for airports without a published CTAF or UNICOM."
+    back: `FAA AIM 4-1-9 specifies 122.9 MHz for aircraft self-announcements at airports with no tower, flight service station, or UNICOM. ${GOVERNED_FACTS.airportRadioAndTraffic.transmission}`
   },
   {
     id: "fc-5-papi",

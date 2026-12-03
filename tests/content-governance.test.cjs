@@ -238,24 +238,62 @@ test("Modules 7 and 13 teach and assess preflight and payload requirements", () 
   }
 });
 
-test("current database validators match Module 1, 2, 4, and 7 review and assessment IDs", () => {
+test("Module 5 teaches that a quiet frequency does not establish separation or transmit authority", () => {
+  const { GOVERNED_FACTS, OFFICIAL_REGULATORY_SOURCES } = loadTypeScriptModule("lib/regulatory-sources");
+  const { CRAM_AIRPORT_RADIO_AND_TRAFFIC } = loadTypeScriptModule("lib/cram-sheet-data");
+  const { examQuestions } = loadTypeScriptModule("lib/questions");
+  const facts = GOVERNED_FACTS.airportRadioAndTraffic;
+  const ctafSlide = slideById("m5-3");
+  const checklist = JSON.stringify(slideById("m5-10").blocks);
+  const slides = ["m5-1", "m5-2", "m5-3", "m5-7", "m5-9", "m5-10"]
+    .map((id) => JSON.stringify(slideById(id).blocks)).join(" ");
+
+  assert.match(facts.monitoring, /quiet.*does not mean.*clear.*scan visually/i);
+  assert.match(facts.transmission, /ground transmissions.*FCC station authority/);
+  assert.match(facts.trafficAvoidance, /yield.*well clear.*traffic patterns/i);
+  for (const fact of Object.values(facts)) {
+    assert.ok(slides.includes(fact));
+    assert.ok(CRAM_AIRPORT_RADIO_AND_TRAFFIC.some(({ value }) => value === fact));
+  }
+  assert.doesNotMatch(slides, /remain below pattern altitude|you know who is in the pattern|descend immediately/i);
+  assert.match(checklist, /Class E surface area designated for an airport/);
+  assert.match(slides, /in blue, including part-time towers.*published hours and current airspace/);
+  assert.ok(ctafSlide.sources.some(({ href }) => href === OFFICIAL_REGULATORY_SOURCES.aviationStationLicense.url));
+  assert.ok(ctafSlide.sources.some(({ href }) => href === OFFICIAL_REGULATORY_SOURCES.airportAdvisoryPractices.url));
+  assert.ok(flashcardById("fc-5-ctaf").back.includes(facts.monitoring));
+  assert.ok(questionById("exam-ops-4").explanation.includes(facts.monitoring));
+  assert.match(questionById("exam-ops-6").prompt, /no control tower, flight service station, or UNICOM station on the field/);
+  const unicom = questionById("m5-q5");
+  assert.match(unicom.choices[unicom.correctIndex], /a UNICOM station's frequency can also be the CTAF/);
+
+  const scenario = questionById("m5-q6");
+  assert.match(scenario.prompt, /CTAF is quiet.*airplane on final approach/);
+  assert.equal(scenario.choices[scenario.correctIndex], "Give way immediately, stay well clear of the airplane, and land safely if needed");
+  assert.ok(scenario.explanation.includes(facts.trafficAvoidance));
+  assert.ok(examQuestions.some(({ id }) => id === scenario.id));
+});
+
+test("current database validators match Module 1, 2, 4, 5, and 7 review and assessment IDs", () => {
   const { moduleQuestions, examQuestions } = loadTypeScriptModule("lib/questions");
   const { flashcards } = loadTypeScriptModule("lib/flashcards");
   const directory = path.join(root, "supabase/migrations");
   const filename = fs.readdirSync(directory).find((name) => name.endsWith("_module_7_preflight_module_13_payload.sql"));
   assert.ok(filename, "Missing preflight and payload progress migration");
-  const sql = fs.readFileSync(path.join(directory, filename), "utf8");
+  const preflightSql = fs.readFileSync(path.join(directory, filename), "utf8");
+  const airportMigration = fs.readdirSync(directory).find((name) => name.endsWith("_module_5_airport_radio_and_traffic.sql"));
+  assert.ok(airportMigration, "Missing Module 5 progress migration");
+  const sql = fs.readFileSync(path.join(directory, airportMigration), "utf8");
   const flashcardMigration = path.join(directory, "20261203192241_module_4_sectional_chart_questions.sql");
   const flashcardSql = fs.readFileSync(flashcardMigration, "utf8");
 
-  for (const module of ["1", "2", "4", "7"]) {
+  for (const module of ["1", "2", "4", "5", "7"]) {
     const quizCount = Number(sql.match(new RegExp(`when '${module}' then (\\d+)`))[1]);
     assert.equal(quizCount, moduleQuestions.filter(({ moduleId }) => moduleId === module).length);
     const cardIds = flashcardSql.match(new RegExp(`when '${module}' then array\\[(.+)\\]`))[1].match(/fc-[\w-]+/g);
     assert.deepEqual(cardIds, flashcards.filter(({ moduleId }) => moduleId === module).map(({ id }) => id));
   }
   for (const topic of ["performance", "reg"]) {
-    const max = Number(sql.match(new RegExp(`when '${topic}' then (\\d+)`))[1]);
+    const max = Number(preflightSql.match(new RegExp(`when '${topic}' then (\\d+)`))[1]);
     const bank = examQuestions.filter(({ id }) => id.startsWith(`exam-${topic}-`));
     assert.deepEqual(new Set(bank.map(({ id }) => id)), new Set(Array.from({ length: max }, (_, i) => `exam-${topic}-${i + 1}`)));
   }
@@ -364,6 +402,7 @@ test(
       "in-flight-emergency",
       "loading-performance",
       "preflight-and-payload",
+      "airport-radio-and-traffic",
       "registration",
       "alcohol-drug-restrictions",
       "recurrent-training-certificate-terminology",
