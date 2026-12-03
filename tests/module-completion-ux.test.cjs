@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const net = require("node:net");
 const os = require("node:os");
 const path = require("node:path");
-const { chromium } = require("@playwright/test");
+const { chromium, expect } = require("@playwright/test");
 const React = require("react");
 const { renderToStaticMarkup } = require("react-dom/server");
 const ts = require("typescript");
@@ -456,6 +456,100 @@ test("the modules page hydrates saved local progress cleanly at 390px", { timeou
     assert.deepEqual(browserErrors, []);
 
     await context.close();
+  } catch (error) {
+    error.message = `${error.message}\nNext.js output:\n${app.output()}`;
+    throw error;
+  } finally {
+    if (browser) await browser.close();
+    await stopNextApp(app.child);
+  }
+});
+
+test("practice exam answer changes and choice-count copy", { timeout: 120_000 }, async (t) => {
+  const port = await getAvailablePort();
+  const url = `http://127.0.0.1:${port}/exam`;
+  const app = startNextApp(port);
+  let browser;
+
+  try {
+    await waitForNextApp(url, app.child, app.output);
+    browser = await launchTestBrowser();
+
+    await t.test("a flagged timed answer can be changed, restored, and scored", async (t) => {
+      const page = await browser.newPage();
+      t.after(() => page.close());
+      await page.goto(url);
+      await page.getByRole("button", { name: "Start FAA-like exam" }).click();
+      const choices = page.getByRole("radio");
+      const initial = choices.nth(0);
+      const revised = choices.nth(1);
+      const revisedText = await revised.innerText();
+      await initial.click();
+      await page.getByRole("button", { name: "Flag for review" }).click();
+      await page.getByRole("button", { name: "Next", exact: true }).click();
+      await page.getByRole("button", { name: "Review answers" }).click();
+      await page.getByRole("button", { name: "Go to question 1, answered, flagged", exact: true }).click();
+      await expect(initial).toHaveAttribute("aria-checked", "true");
+      await expect(revised).toBeEnabled({ timeout: 2_000 });
+      await revised.click();
+      await expect(initial).toHaveAttribute("aria-checked", "false");
+      await expect(revised).toHaveAttribute("aria-checked", "true");
+      await expect(page.getByText("Correct answer:", { exact: true })).toHaveCount(0);
+      await page.reload();
+      await expect(revised).toHaveAttribute("aria-checked", "true");
+      await expect(page.getByRole("button", { name: "Flagged", exact: true })).toBeVisible();
+      await page.getByRole("button", { name: "Review answers" }).click();
+      await page.getByRole("button", { name: "Submit exam", exact: true }).click();
+      await page.getByRole("button", { name: "Submit anyway", exact: true }).click();
+      await expect(page).toHaveURL(/\/exam\/results$/);
+      const result = page.getByRole("region", { name: "Detailed answer review" });
+      await expect(result.getByText(`Your answer: ${revisedText}`, { exact: true })).toBeVisible();
+      await expect(page.getByRole("radio")).toHaveCount(0);
+    });
+
+    await t.test("a resumed legacy timed answer can be revised and scored at expiry", async (t) => {
+      const page = await browser.newPage();
+      t.after(() => page.close());
+      await page.clock.install();
+      await page.goto(url);
+      await page.getByRole("button", { name: "Start FAA-like exam" }).click();
+      await expect(page.getByRole("radio").first()).toBeVisible();
+      await page.evaluate(() => {
+        const key = "faa107-active-exam-v2:guest";
+        const draft = JSON.parse(localStorage.getItem(key));
+        const first = "m1-q1";
+        const otherIds = draft.session.questions.map(({ sourceQuestionId }) => sourceQuestionId).filter((id) => id !== first);
+        draft.session = {
+          version: 1,
+          started: true,
+          questionIds: [first, ...otherIds].slice(0, 60),
+          answers: { [first]: 0 },
+          flags: [first],
+          currentIndex: 0,
+          deadlineAt: Date.now() + 120_000,
+        };
+        localStorage.setItem(key, JSON.stringify(draft));
+      });
+      await page.reload();
+      const corrected = page.getByRole("radio", { name: "16 years old", exact: true });
+      await expect(page.getByRole("radio", { name: "14 years old", exact: true })).toHaveAttribute("aria-checked", "true");
+      await expect(corrected).toBeEnabled({ timeout: 2_000 });
+      await corrected.click();
+      await expect(corrected).toHaveAttribute("aria-checked", "true");
+      await page.clock.fastForward(121_000);
+      await expect(page).toHaveURL(/\/exam\/results$/);
+      await expect(page.getByText("1 of 60 correct. 1 question(s) were flagged.", { exact: true })).toBeVisible();
+      await expect(page.getByText("Your answer: 16 years old", { exact: true })).toBeVisible();
+    });
+
+    await t.test("Practice Drill describes the choices without promising four", async (t) => {
+      const page = await browser.newPage();
+      t.after(() => page.close());
+      await page.goto(url);
+      await expect(page.getByRole("button", { name: "Start Practice Drill" })).toBeVisible();
+      await expect(page.getByText(/all four original choices|^4 choices$/i)).toHaveCount(0, { timeout: 2_000 });
+      await expect(page.getByText(/the number of choices varies by question/i)).toBeVisible();
+    });
   } catch (error) {
     error.message = `${error.message}\nNext.js output:\n${app.output()}`;
     throw error;

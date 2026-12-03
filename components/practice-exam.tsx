@@ -16,7 +16,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import {
-  applyQuizAnswer,
   buildFaaTimedExam,
   buildPracticeDrill,
   presentQuestion,
@@ -265,15 +264,12 @@ function OwnerPracticeExam({ ownerId, questions }: { ownerId: string | null; que
   }
 
   function selectAnswer(questionId: string, choiceIndex: number) {
+    if (deadlineAt !== null && deadlineAt <= Date.now()) {
+      submitExam();
+      return;
+    }
     setAnswers((current) => {
-      const next = {
-        ...current,
-        [questionId]: applyQuizAnswer(
-          variant === "practice_drill" ? "study" : "assessment",
-          current[questionId],
-          choiceIndex,
-        ),
-      };
+      const next = { ...current, [questionId]: choiceIndex };
       submissionController.update({ variant: variant ?? undefined, pool, answers: next, flags });
       return next;
     });
@@ -339,7 +335,7 @@ function OwnerPracticeExam({ ownerId, questions }: { ownerId: string | null; que
             <Plane className="h-8 w-8 text-amber-300" />
             <h2 className="mt-4 text-2xl font-bold text-white">FAA-like Timed Exam</h2>
             <p className="mt-2 text-sm leading-6 text-slate-300">
-              Closest practice simulation: {GOVERNED_FACTS.acsWeighting.totalQuestions} questions, {GOVERNED_FACTS.acsWeighting.testingTimeMinutes} minutes, a fixed ACS-aligned topic allocation within the current ranges, deterministic {PRESENTED_CHOICE_COUNT}-choice presentation, and first-answer locking.
+              This timed simulation has {GOVERNED_FACTS.acsWeighting.totalQuestions} questions in {GOVERNED_FACTS.acsWeighting.testingTimeMinutes} minutes, with ACS-aligned topic coverage and {PRESENTED_CHOICE_COUNT} choices per question. You can flag and change answers until you submit or time runs out.
             </p>
             <div className="mt-4 flex flex-wrap gap-2 text-xs">
               <Badge variant="amber">{GOVERNED_FACTS.acsWeighting.totalQuestions} questions</Badge>
@@ -354,11 +350,10 @@ function OwnerPracticeExam({ ownerId, questions }: { ownerId: string | null; que
             <BookOpenCheck className="h-8 w-8 text-sky-300" />
             <h2 className="mt-4 text-2xl font-bold text-white">Practice Drill</h2>
             <p className="mt-2 text-sm leading-6 text-slate-300">
-              Broader study practice from the canonical question pool. All four original choices remain available, and answers may change.
+              Practice with a broader set of topics. The number of choices varies by question. You can change answers until you submit.
             </p>
             <div className="mt-4 flex flex-wrap gap-2 text-xs">
               <Badge variant="sky">Broad random pool</Badge>
-              <Badge variant="sky">4 choices</Badge>
               <Badge variant="sky">Untimed</Badge>
             </div>
             <Button size="lg" variant="secondary" className="mt-5 w-full sm:w-auto" onClick={() => startExam("practice_drill")}>
@@ -444,7 +439,7 @@ function OwnerPracticeExam({ ownerId, questions }: { ownerId: string | null; que
       <CardHeader className={styles.examActiveHeader}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Badge variant={variant === "practice_drill" ? "sky" : "amber"}>
-            {variant === "faa_timed" ? "FAA-like Timed Exam · answer locks" : variant === "legacy_timed" ? "Resumed legacy timed practice exam · answer locks" : "Practice Drill · answers may change"}
+            {variant === "faa_timed" ? "FAA-like Timed Exam" : variant === "legacy_timed" ? "Resumed legacy timed practice exam" : "Practice Drill"}
           </Badge>
           <div className="flex items-center gap-2 text-sm text-slate-300">
             {secondsLeft !== null ? <><Timer className="h-4 w-4 text-primary" />{formatTime(secondsLeft)}</> : "Untimed"}
@@ -467,19 +462,17 @@ function OwnerPracticeExam({ ownerId, questions }: { ownerId: string | null; que
           <div role="radiogroup" aria-labelledby={`question-prompt-${question.sourceQuestionId}`} className="grid gap-3">
             {question.choices.map((choice, choiceIndex) => {
               const selected = answers[question.sourceQuestionId] === choiceIndex;
-              const locked = variant !== "practice_drill" && answers[question.sourceQuestionId] !== undefined;
               return (
                 <button
                   key={`${question.sourceQuestionId}-${choiceIndex}`}
                   type="button"
                   role="radio"
                   aria-checked={selected}
-                  disabled={locked}
                   onClick={() => selectAnswer(question.sourceQuestionId, choiceIndex)}
                   className={cn(
                     styles.examAnswer,
                     selected && styles.examAnswerSelected,
-                    "min-h-14 rounded-lg border p-4 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-80",
+                    "min-h-14 rounded-lg border p-4 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                     selected ? "border-primary bg-primary/15 text-white" : "border-white/10 bg-white/[0.03] text-slate-100 hover:bg-white/[0.07]",
                   )}
                 >
@@ -490,7 +483,7 @@ function OwnerPracticeExam({ ownerId, questions }: { ownerId: string | null; que
           </div>
         </fieldset>
         {variant !== "practice_drill" && answers[question.sourceQuestionId] !== undefined ? (
-          <p aria-live="polite" className="text-sm text-slate-300">Answer locked. Correctness is shown only after submission.</p>
+          <p className="text-sm text-slate-300">You can change your answer before submission. Correct answers and explanations appear after the exam ends.</p>
         ) : null}
         <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
           <Button variant={flags.includes(question.sourceQuestionId) ? "secondary" : "outline"} onClick={() => toggleFlag(question.sourceQuestionId)}>
