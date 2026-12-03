@@ -6,10 +6,14 @@ import {
   MTR_NUMBERING_SUMMARY,
   NIGHT_LIGHTING_SUMMARY,
   NIGHT_TRAINING_REQUIREMENT,
+  REMOTE_PILOT_RECENCY_SUMMARY,
+  REMOTE_PILOT_RECURRENT_COURSES,
   TYPICAL_CLASS_C_CORE,
   TYPICAL_CLASS_C_SHELF,
   STANDARD_ALTITUDE_LIMIT_SUMMARY,
   STANDARD_SPEED_LIMIT_SUMMARY,
+  UAG_AGE_SUMMARY,
+  UAG_RETEST_SUMMARY,
 } from "@/lib/regulatory-sources";
 
 export const flashcards: Flashcard[] = [
@@ -54,6 +58,27 @@ export const flashcards: Flashcard[] = [
     topic: "Operations",
     front: "VLOS",
     back: "Visual line of sight. The aircraft must be visible with unaided vision except corrective lenses."
+  },
+  {
+    id: "fc-1-certificate-age",
+    moduleId: "1",
+    topic: "Regulations",
+    front: "What are the minimum ages for the Part 107 test and certificate?",
+    back: UAG_AGE_SUMMARY
+  },
+  {
+    id: "fc-1-recency",
+    moduleId: "1",
+    topic: "Regulations",
+    front: "When must a Part 107 remote pilot update their knowledge recency?",
+    back: `${REMOTE_PILOT_RECENCY_SUMMARY} ${REMOTE_PILOT_RECURRENT_COURSES}`
+  },
+  {
+    id: "fc-1-retest",
+    moduleId: "1",
+    topic: "Regulations",
+    front: "When can you retest after failing the UAG, and what report do you need?",
+    back: UAG_RETEST_SUMMARY
   },
   {
     id: "fc-2-400",

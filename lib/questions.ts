@@ -14,8 +14,12 @@ import {
   TYPICAL_CLASS_C_SHELF,
   VLOS_ABILITY_REQUIREMENT,
   VLOS_WHO_MAINTAINS_IT,
+  REMOTE_PILOT_RECENCY_SUMMARY,
+  REMOTE_PILOT_RECURRENT_COURSES,
   SAFETY_EVENT_REPORTING_SUMMARY,
   SMALL_UAS_WEIGHT_SUMMARY,
+  UAG_AGE_SUMMARY,
+  UAG_RETEST_SUMMARY,
 } from "@/lib/regulatory-sources";
 
 export const moduleQuestions: QuizQuestion[] = [
@@ -72,6 +76,42 @@ export const moduleQuestions: QuizQuestion[] = [
     choices: ["Aircraft registration", "Controlled airspace authorization", "A recurrent test score", "Insurance coverage"],
     correctIndex: 1,
     explanation: "LAANC supports near real-time FAA authorization for eligible operations in controlled airspace."
+  },
+  {
+    id: "m1-q7",
+    moduleId: "1",
+    topic: "Regulations",
+    prompt: "A 15-year-old first-time applicant meets the other testing requirements. Can they take the UAG test and obtain a Remote Pilot Certificate today?",
+    choices: ["They must wait until age 16 to take the UAG test", "They can take the UAG test now but must be at least 16 to obtain the certificate", "Passing the UAG test lets them obtain the certificate at age 15"],
+    correctIndex: 1,
+    explanation: UAG_AGE_SUMMARY
+  },
+  {
+    id: "m1-q8",
+    moduleId: "1",
+    topic: "Regulations",
+    prompt: "A Part 107 certificate holder without a Part 61 certificate has been out of currency for three years. How can they return to acting as remote PIC?",
+    choices: [`They can complete ${GOVERNED_FACTS.recency.allPart107CourseCode} before acting as remote PIC`, "They can fly immediately because the certificate does not expire", "They must apply for a new certificate"],
+    correctIndex: 0,
+    explanation: `${REMOTE_PILOT_RECENCY_SUMMARY} ${REMOTE_PILOT_RECURRENT_COURSES}`
+  },
+  {
+    id: "m1-q9",
+    moduleId: "1",
+    topic: "Regulations",
+    prompt: "An applicant fails the UAG knowledge test and wants to try again. What must they do?",
+    choices: ["Retest the next day with an instructor endorsement", "Wait 14 business days and bring only a photo ID", `They must wait ${GOVERNED_FACTS.recency.retestWaitCalendarDays} calendar days before reapplying and present the failed Airman Knowledge Test Report`],
+    correctIndex: 2,
+    explanation: UAG_RETEST_SUMMARY
+  },
+  {
+    id: "m1-q10",
+    moduleId: "1",
+    topic: "Regulations",
+    prompt: "A private pilot with a current Part 61 flight review is applying for their first Remote Pilot Certificate. What is their online training option?",
+    choices: [`They can complete ${GOVERNED_FACTS.recency.part61InitialCourseCode} and apply for the Remote Pilot Certificate`, `They can take ${GOVERNED_FACTS.recency.currentPart61CourseCode} and begin acting as remote PIC without applying`, "They can use their private pilot certificate as the Remote Pilot Certificate"],
+    correctIndex: 0,
+    explanation: `Under § 107.63, an eligible Part 61 pilot may use ${GOVERNED_FACTS.recency.part61InitialCourseCode} to meet the initial knowledge requirement. They must still apply for the Remote Pilot Certificate.`
   },
   {
     id: "m2-q1",
@@ -1358,6 +1398,22 @@ export const examQuestions: QuizQuestion[] = [
     choices: ["Finish the planned flight if the drone remains in sight", "Land as soon as practicable", "Report it after flight and continue if telemetry is working"],
     correctIndex: 1,
     explanation: GOVERNED_FACTS.remoteId.broadcastLoss
+  },
+  {
+    id: "exam-reg-20",
+    topic: "Regulations",
+    prompt: `A remote pilot completed ${GOVERNED_FACTS.recency.allPart107CourseCode} on June 12, 2026. Assuming no additional qualifying event, through what date is their aeronautical knowledge current?`,
+    choices: ["Through June 12, 2028", "They remain current through June 30, 2028", "Through July 31, 2028"],
+    correctIndex: 1,
+    explanation: `Section 107.65 uses ${GOVERNED_FACTS.recency.periodCalendarMonths} calendar months. June 2028 is the final qualifying month, so recency continues through June 30 and lapses on July 1.`
+  },
+  {
+    id: "exam-reg-21",
+    topic: "Regulations",
+    prompt: "A Part 107 remote pilot also holds a private pilot certificate and has a current Part 61 flight review. Which FAA recurrent course is specifically for this Part 61 path?",
+    choices: [`${GOVERNED_FACTS.recency.part61InitialCourseCode}, the initial training course`, "Neither online course, because a new UAG knowledge test is required", `${GOVERNED_FACTS.recency.currentPart61CourseCode}, the Part 61 recurrent course`],
+    correctIndex: 2,
+    explanation: REMOTE_PILOT_RECURRENT_COURSES
   },
   {
     id: "exam-ops-12",

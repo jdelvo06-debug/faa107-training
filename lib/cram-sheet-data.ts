@@ -3,8 +3,13 @@ import {
   NIGHT_LIGHTING_SUMMARY,
   NIGHT_TRAINING_REQUIREMENT,
   OPERATIONS_OVER_PEOPLE_SUMMARIES,
+  REMOTE_PILOT_RECENCY_SUMMARY,
+  REMOTE_PILOT_RECURRENT_COURSES,
   SAFETY_EVENT_REPORTING_SUMMARY,
   SMALL_UAS_WEIGHT_SUMMARY,
+  UAG_AGE_SUMMARY,
+  UAG_PASSING_REPORT_SUMMARY,
+  UAG_RETEST_SUMMARY,
 } from "@/lib/regulatory-sources";
 
 const { operatingLimitations, registration, recency, acsWeighting } =
@@ -222,11 +227,26 @@ export const CRAM_TEST_FORMAT = [
   {
     id: "recency",
     label: "Aeronautical knowledge recency",
-    value: `The certificate does not expire; to exercise its privileges, complete a qualifying § 107.65 event within the previous ${recency.periodCalendarMonths} calendar months (initial knowledge test, or applicable recurrent training: ${recency.allPart107CourseCode} for all Part 107 pilots; ${recency.currentPart61CourseCode} for ${recency.currentPart61Eligibility})`,
+    value: `${REMOTE_PILOT_RECENCY_SUMMARY} ${REMOTE_PILOT_RECURRENT_COURSES}`,
   },
   {
     id: "minimum-age",
     label: "Age",
-    value: `${acsWeighting.minimumKnowledgeTestAge} for the UAG knowledge test; ${recency.minimumCertificateAge} for Remote Pilot Certificate eligibility`,
+    value: UAG_AGE_SUMMARY,
+  },
+  {
+    id: "part-61-initial-training",
+    label: "Part 61 initial training",
+    value: `Eligible non-student Part 61 pilots with a current flight review may use ${recency.part61InitialCourseCode} in place of the UAG test and still apply for the Remote Pilot Certificate.`,
+  },
+  {
+    id: "retest",
+    label: "Retest after failure",
+    value: UAG_RETEST_SUMMARY,
+  },
+  {
+    id: "passing-report",
+    label: "Passing report",
+    value: UAG_PASSING_REPORT_SUMMARY,
   },
 ] as const;

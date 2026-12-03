@@ -13,8 +13,13 @@ import {
   VLOS_WHO_MAINTAINS_IT,
   NON_CEILING_CLOUD_CLEARANCE_REMINDER,
   OPERATIONS_OVER_PEOPLE_SUMMARIES,
+  REMOTE_PILOT_RECENCY_SUMMARY,
+  REMOTE_PILOT_RECURRENT_COURSES,
   SAFETY_EVENT_REPORTING_SUMMARY,
   SMALL_UAS_WEIGHT_SUMMARY,
+  UAG_AGE_SUMMARY,
+  UAG_PASSING_REPORT_SUMMARY,
+  UAG_RETEST_SUMMARY,
   describeCloudCeilingLimit,
 } from "@/lib/regulatory-sources";
 
@@ -155,9 +160,23 @@ const moduleBlueprints = [
               "Part 107 covers work, business, public safety, education, and many other non-recreational operations.",
               "Recreational flying has a separate rule path, but Part 107 is the professional credential."
             ]
+          },
+          {
+            type: "callout",
+            title: "Keep your knowledge current",
+            text: `${REMOTE_PILOT_RECENCY_SUMMARY} ${REMOTE_PILOT_RECURRENT_COURSES}`
+          },
+          {
+            type: "paragraph",
+            text: `For example, a remote pilot who completes ${GOVERNED_FACTS.recency.allPart107CourseCode} on June 12, 2026, remains current through June 30, 2028. If they haven’t completed another qualifying event, they cannot act as remote PIC starting July 1, 2028, until they complete the applicable training.`
           }
         ],
-        sources: [faaPilotSource, faaCommercialSource]
+        sources: [
+          faaPilotSource,
+          faaCommercialSource,
+          { label: OFFICIAL_REGULATORY_SOURCES.aeronauticalKnowledgeRecency.title, href: OFFICIAL_REGULATORY_SOURCES.aeronauticalKnowledgeRecency.url },
+          { label: OFFICIAL_REGULATORY_SOURCES.recencyCalendarExample.title, href: OFFICIAL_REGULATORY_SOURCES.recencyCalendarExample.url }
+        ]
       },
       {
         id: "m1-3",
@@ -168,19 +187,24 @@ const moduleBlueprints = [
             type: "table",
             headers: ["Requirement", "What it means"],
             rows: [
-              ["Age", "Be at least 16 years old."],
+              ["Minimum ages", UAG_AGE_SUMMARY],
               ["Language", "Be able to read, speak, write, and understand English."],
               ["Fitness", "Be in a physical and mental condition to safely fly a drone."],
-              ["Knowledge", "Pass the Unmanned Aircraft General - Small knowledge test."]
+              ["Knowledge", "Meet the initial knowledge requirement through the UAG test or the eligible Part 61 training path."]
             ]
           },
           {
             type: "callout",
-            title: "Operational mindset",
-            text: "The FAA is not only checking memory. It expects a pilot who can make safe decisions before and during a flight."
+            title: "Initial training for eligible Part 61 pilots",
+            text: `If you hold a non-student Part 61 pilot certificate and have a current flight review under § 61.56, you may complete the FAA’s initial online course (${GOVERNED_FACTS.recency.part61InitialCourseCode}) instead of taking the UAG test. You still apply for the Remote Pilot Certificate.`
           }
         ],
-        sources: [faaPilotSource]
+        sources: [
+          faaPilotSource,
+          { label: OFFICIAL_REGULATORY_SOURCES.remotePilotEligibility.title, href: OFFICIAL_REGULATORY_SOURCES.remotePilotEligibility.url },
+          { label: OFFICIAL_REGULATORY_SOURCES.remotePilotIssuance.title, href: OFFICIAL_REGULATORY_SOURCES.remotePilotIssuance.url },
+          { label: OFFICIAL_REGULATORY_SOURCES.uagTestingMatrix.title, href: OFFICIAL_REGULATORY_SOURCES.uagTestingMatrix.url }
+        ]
       },
       {
         id: "m1-4",
@@ -189,7 +213,7 @@ const moduleBlueprints = [
         blocks: [
           {
             type: "diagram",
-            title: "First-time pilot sequence",
+            title: "UAG testing path",
             items: [
               "Create an IACRA profile and get an FAA Tracking Number.",
               "Schedule the UAG knowledge test with an FAA-approved testing center.",
@@ -230,9 +254,22 @@ const moduleBlueprints = [
               "Read every answer choice before selecting.",
               "Flag hard questions and return after banking easier points."
             ]
+          },
+          {
+            type: "callout",
+            title: "Retesting after a failed UAG",
+            text: UAG_RETEST_SUMMARY
+          },
+          {
+            type: "paragraph",
+            text: UAG_PASSING_REPORT_SUMMARY
           }
         ],
-        sources: [faaPilotSource]
+        sources: [
+          { label: OFFICIAL_REGULATORY_SOURCES.uagTestingMatrix.title, href: OFFICIAL_REGULATORY_SOURCES.uagTestingMatrix.url },
+          { label: OFFICIAL_REGULATORY_SOURCES.knowledgeTestRetesting.title, href: OFFICIAL_REGULATORY_SOURCES.knowledgeTestRetesting.url },
+          { label: OFFICIAL_REGULATORY_SOURCES.knowledgeTestingOrder.title, href: OFFICIAL_REGULATORY_SOURCES.knowledgeTestingOrder.url }
+        ]
       },
       {
         id: "m1-6",

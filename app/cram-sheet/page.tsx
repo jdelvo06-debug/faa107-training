@@ -186,14 +186,19 @@ export default function CramSheetPage() {
           </div>
         </div>
 
-        <h3 className="font-semibold text-sm mb-2">Test Format</h3>
+        <h3 className="font-semibold text-sm mb-2">Testing and Certification</h3>
         <div className="grid gap-1 text-sm">
           {CRAM_TEST_FORMAT.map(({ id, label, value }) => (
             <div key={id}><span className="font-semibold">{label}:</span> {value}</div>
           ))}
         </div>
         <p className="mt-3 text-xs text-muted-foreground print:text-gray-700">
-          Source: <a className="underline" href={OFFICIAL_REGULATORY_SOURCES.uasAcs.url}>FAA-S-ACS-10B</a>
+          Sources: <a className="underline" href={OFFICIAL_REGULATORY_SOURCES.uasAcs.url}>FAA-S-ACS-10B</a>
+          {" · "}<a className="underline" href={OFFICIAL_REGULATORY_SOURCES.uagTestingMatrix.url}>FAA UAG testing matrix</a>
+          {" · "}<a className="underline" href={OFFICIAL_REGULATORY_SOURCES.remotePilotCertification.url}>FAA Remote Pilot Certificate</a>
+          {" · "}<a className="underline" href={OFFICIAL_REGULATORY_SOURCES.aeronauticalKnowledgeRecency.url}>14 CFR § 107.65</a>
+          {" · "}<a className="underline" href={OFFICIAL_REGULATORY_SOURCES.knowledgeTestRetesting.url}>14 CFR § 107.71</a>
+          {" · "}<a className="underline" href={OFFICIAL_REGULATORY_SOURCES.knowledgeTestingOrder.url}>FAA Order 8080.6H</a>
         </p>
       </section>
 

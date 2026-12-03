@@ -124,12 +124,54 @@ export const OFFICIAL_REGULATORY_SOURCES = {
     url: "https://www.ecfr.gov/current/title-14/section-91.17",
     sourceEditionOrEffectiveDate: ECFR_TITLE_14_EDITION,
   },
+  remotePilotEligibility: {
+    id: "ecfr-14-cfr-107-61-remote-pilot-eligibility",
+    title: "14 CFR § 107.61 — Remote Pilot Certificate eligibility",
+    authority: "eCFR",
+    url: "https://www.ecfr.gov/current/title-14/section-107.61",
+    sourceEditionOrEffectiveDate: "Current eCFR text checked 2026-12-03",
+  },
+  remotePilotIssuance: {
+    id: "ecfr-14-cfr-107-63-remote-pilot-issuance",
+    title: "14 CFR § 107.63 — Remote Pilot Certificate issuance",
+    authority: "eCFR",
+    url: "https://www.ecfr.gov/current/title-14/section-107.63",
+    sourceEditionOrEffectiveDate: "Current eCFR text checked 2026-12-03",
+  },
   aeronauticalKnowledgeRecency: {
     id: "ecfr-14-cfr-107-65-recency",
     title: "14 CFR § 107.65 — Aeronautical knowledge recency",
     authority: "eCFR",
     url: "https://www.ecfr.gov/current/title-14/part-107/section-107.65",
-    sourceEditionOrEffectiveDate: ECFR_TITLE_14_EDITION,
+    sourceEditionOrEffectiveDate: "Current eCFR text checked 2026-12-03",
+  },
+  knowledgeTestRetesting: {
+    id: "ecfr-14-cfr-107-71-knowledge-test-retesting",
+    title: "14 CFR § 107.71 — Retesting after failure",
+    authority: "eCFR",
+    url: "https://www.ecfr.gov/current/title-14/section-107.71",
+    sourceEditionOrEffectiveDate: "Current eCFR text checked 2026-12-03",
+  },
+  uagTestingMatrix: {
+    id: "faa-airman-knowledge-testing-matrix-uag",
+    title: "FAA Airman Knowledge Testing Matrix — UAG",
+    authority: "FAA",
+    url: "https://www.faa.gov/training_testing/testing/testing_matrix#page=15",
+    sourceEditionOrEffectiveDate: "Revised 2025-10-22",
+  },
+  knowledgeTestingOrder: {
+    id: "faa-order-8080-6h-knowledge-testing",
+    title: "FAA Order 8080.6H — Knowledge test validity",
+    authority: "FAA",
+    url: "https://www.faa.gov/documentLibrary/media/Order/FAA_Order_8080.6H.pdf#page=32",
+    sourceEditionOrEffectiveDate: "Issued 2017-09-22, active as checked 2026-12-03",
+  },
+  recencyCalendarExample: {
+    id: "faa-ac-107-2a-knowledge-recency-examples",
+    title: "FAA AC 107-2A — Knowledge recency examples",
+    authority: "FAA",
+    url: "https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_107-2A.pdf#page=40",
+    sourceEditionOrEffectiveDate: "Dated 2021-02-01",
   },
   remotePilotCertification: {
     id: "faa-become-certificated-remote-pilot",
@@ -144,7 +186,7 @@ export const OFFICIAL_REGULATORY_SOURCES = {
     authority: "FAA",
     url: "https://www.faa.gov/faq/after-part-107-pilot-completes-online-alc-training-course-renew-hisher-remote-pilot-currency",
     sourceEditionOrEffectiveDate:
-      "FAA FAQ reviewed 2026-07-14; no edition date stated on page",
+      "FAA FAQ reviewed 2026-12-03; no edition date stated on page",
   },
   operationsOverPeopleCategory1: {
     id: "ecfr-14-cfr-107-110-category-1",
@@ -335,9 +377,12 @@ export const GOVERNED_FACTS = {
     certificateExpires: false,
     periodCalendarMonths: 24,
     initialKnowledgeTestQualifies: true,
+    part61InitialCourseCode: "ALC-451",
     allPart107CourseCode: "ALC-677",
     currentPart61CourseCode: "ALC-515",
     minimumCertificateAge: 16,
+    retestWaitCalendarDays: 14,
+    passingReportValidityCalendarMonths: 24,
     currentPart61Eligibility:
       "Part 107 pilots who hold a Part 61 pilot certificate other than a student pilot certificate and have a current flight review",
   },
@@ -426,6 +471,12 @@ export const VLOS_ABILITY_REQUIREMENT =
   "The remote PIC, person at the controls, and any visual observer must all be able to see the aircraft throughout flight with unaided vision except for corrective lenses.";
 export const VLOS_WHO_MAINTAINS_IT =
   "Throughout flight, the remote PIC and person at the controls, or a visual observer, must exercise that ability.";
+
+export const UAG_AGE_SUMMARY = `The minimum age is ${GOVERNED_FACTS.acsWeighting.minimumKnowledgeTestAge} for the UAG knowledge test and ${GOVERNED_FACTS.recency.minimumCertificateAge} for Remote Pilot Certificate eligibility.`;
+export const REMOTE_PILOT_RECENCY_SUMMARY = `The Remote Pilot Certificate does not expire. To act as remote PIC, you must have a qualifying initial knowledge test, initial training, or recurrent training within the previous ${GOVERNED_FACTS.recency.periodCalendarMonths} calendar months under § 107.65.`;
+export const REMOTE_PILOT_RECURRENT_COURSES = `The FAA offers two free online courses. ${GOVERNED_FACTS.recency.allPart107CourseCode} is available to all Part 107 remote pilots. ${GOVERNED_FACTS.recency.currentPart61CourseCode} is an option for ${GOVERNED_FACTS.recency.currentPart61Eligibility}.`;
+export const UAG_RETEST_SUMMARY = `Wait at least ${GOVERNED_FACTS.recency.retestWaitCalendarDays} calendar days after failing before reapplying. Present the failed Airman Knowledge Test Report to the testing center before retesting. The FAA does not require an instructor endorsement.`;
+export const UAG_PASSING_REPORT_SUMMARY = `A passing UAG test report is valid for ${GOVERNED_FACTS.recency.passingReportValidityCalendarMonths} calendar months for the certificate application.`;
 
 export const NIGHT_TRAINING_REQUIREMENT =
   "For night operations, the remote PIC must have completed an applicable initial knowledge test or training under § 107.65 after April 6, 2021.";
@@ -631,16 +682,22 @@ export const REGULATORY_SOURCE_REGISTRY: readonly RegulatorySourceRecord[] = [
     topic: "recurrent-training-certificate-terminology",
     ownerRole: CONTENT_OWNER_ROLE,
     reviewerRole: INDEPENDENT_REVIEWER_ROLE,
-    lastReviewed: LAST_REVIEWED,
+    lastReviewed: "2026-12-03",
     reviewTrigger: {
       cadence: "Quarterly and before each curriculum release",
       events: [
-        "Any amendment to 14 CFR § 107.65",
-        "FAA course-code, eligibility-path, or certificate-status guidance changes",
+        "Any amendment to 14 CFR §§ 107.61, 107.63, 107.65, or 107.71",
+        "FAA course-code, eligibility-path, testing, or certificate-status guidance changes",
       ],
     },
     sources: [
+      OFFICIAL_REGULATORY_SOURCES.remotePilotEligibility,
+      OFFICIAL_REGULATORY_SOURCES.remotePilotIssuance,
       OFFICIAL_REGULATORY_SOURCES.aeronauticalKnowledgeRecency,
+      OFFICIAL_REGULATORY_SOURCES.knowledgeTestRetesting,
+      OFFICIAL_REGULATORY_SOURCES.uagTestingMatrix,
+      OFFICIAL_REGULATORY_SOURCES.knowledgeTestingOrder,
+      OFFICIAL_REGULATORY_SOURCES.recencyCalendarExample,
       OFFICIAL_REGULATORY_SOURCES.remotePilotCertification,
       OFFICIAL_REGULATORY_SOURCES.remotePilotCertificateExpiration,
     ],
@@ -648,12 +705,19 @@ export const REGULATORY_SOURCE_REGISTRY: readonly RegulatorySourceRecord[] = [
       "recency.certificateExpires",
       "recency.periodCalendarMonths",
       "recency.initialKnowledgeTestQualifies",
+      "recency.part61InitialCourseCode",
       "recency.allPart107CourseCode",
       "recency.currentPart61CourseCode",
       "recency.minimumCertificateAge",
+      "recency.retestWaitCalendarDays",
+      "recency.passingReportValidityCalendarMonths",
       "recency.currentPart61Eligibility",
+      "acsWeighting.minimumKnowledgeTestAge",
     ],
     consumerSurfaces: [
+      { path: "lib/course-data.ts", notes: "Module 1 certification, recency, and retesting lessons" },
+      { path: "lib/questions.ts", notes: "Module 1 quiz and exam scenarios" },
+      { path: "lib/flashcards.ts", notes: "Eligibility, recency, and retest review cards" },
       { path: "lib/cram-sheet-data.ts", notes: "Printable exam and recency terminology" },
       { path: "research/regulations.md", notes: "Regulatory research summary" },
     ],

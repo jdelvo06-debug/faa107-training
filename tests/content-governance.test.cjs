@@ -86,6 +86,38 @@ function flashcardById(id) {
   return card;
 }
 
+test("Module 1 distinguishes initial certification, knowledge recency, and retesting across study materials", () => {
+  const { OFFICIAL_REGULATORY_SOURCES } = loadTypeScriptModule("lib/regulatory-sources");
+  const { CRAM_TEST_FORMAT } = loadTypeScriptModule("lib/cram-sheet-data");
+  const certification = slideById("m1-3");
+  const recency = slideById("m1-2");
+  const retest = slideById("m1-5");
+  assert.match(JSON.stringify(certification.blocks), /14 for the UAG knowledge test and 16 for Remote Pilot Certificate eligibility/);
+  assert.match(JSON.stringify(certification.blocks), /non-student Part 61.*current flight review.*ALC-451/);
+  assert.match(JSON.stringify(recency.blocks), /does not expire.*previous 24 calendar months.*ALC-677.*ALC-515/);
+  assert.match(JSON.stringify(recency.blocks), /June 30, 2028.*July 1, 2028/);
+  assert.match(JSON.stringify(retest.blocks), /14 calendar days.*failed Airman Knowledge Test Report/);
+  assert.match(JSON.stringify(retest.blocks), /passing UAG test report is valid for 24 calendar months/);
+  assert.ok(certification.sources.some(({ href }) => href === OFFICIAL_REGULATORY_SOURCES.remotePilotIssuance.url));
+  assert.ok(retest.sources.some(({ href }) => href === OFFICIAL_REGULATORY_SOURCES.knowledgeTestRetesting.url));
+  assert.match(CRAM_TEST_FORMAT.find(({ id }) => id === "retest").value, /14 calendar days.*failed Airman Knowledge Test Report/);
+  assert.match(flashcardById("fc-1-certificate-age").back, /14.*UAG.*16.*Remote Pilot Certificate/);
+  assert.match(flashcardById("fc-1-recency").back, /24 calendar months.*ALC-677.*ALC-515/);
+  assert.match(flashcardById("fc-1-retest").back, /14 calendar days/);
+
+  for (const [id, correctAnswer] of [
+    ["m1-q7", /can take the UAG test now.*at least 16/],
+    ["m1-q8", /complete ALC-677 before acting as remote PIC/],
+    ["m1-q9", /wait 14 calendar days.*failed Airman Knowledge Test Report/],
+    ["m1-q10", /complete ALC-451 and apply for the Remote Pilot Certificate/],
+    ["exam-reg-20", /through June 30, 2028/],
+    ["exam-reg-21", /ALC-515, the Part 61 recurrent course/],
+  ]) {
+    const question = questionById(id);
+    assert.match(question.choices[question.correctIndex], correctAnswer);
+  }
+});
+
 test("Module 2 teaches and assesses Part 89 and moving-vehicle rules across study materials", () => {
   const { GOVERNED_FACTS, OFFICIAL_REGULATORY_SOURCES } = loadTypeScriptModule("lib/regulatory-sources");
   const { CRAM_OPERATING_LIMITS, CRAM_MOVING_VEHICLES, CRAM_OPERATIONS_OVER_PEOPLE } = loadTypeScriptModule("lib/cram-sheet-data");
@@ -166,15 +198,15 @@ test("Module 7 teaches and assesses loading, performance data, and emergency dev
   }
 });
 
-test("current database validators match Module 2 and 7 review and assessment IDs", () => {
+test("current database validators match Module 1, 2, and 7 review and assessment IDs", () => {
   const { moduleQuestions, examQuestions } = loadTypeScriptModule("lib/questions");
   const { flashcards } = loadTypeScriptModule("lib/flashcards");
   const directory = path.join(root, "supabase/migrations");
-  const filename = fs.readdirSync(directory).find((name) => name.endsWith("_module_2_remote_id_moving_vehicles.sql"));
-  assert.ok(filename, "Missing Module 2 progress migration");
+  const filename = fs.readdirSync(directory).find((name) => name.endsWith("_module_1_certification_recency_retest.sql"));
+  assert.ok(filename, "Missing Module 1 progress migration");
   const sql = fs.readFileSync(path.join(directory, filename), "utf8");
 
-  for (const module of ["2", "7"]) {
+  for (const module of ["1", "2", "7"]) {
     const quizCount = Number(sql.match(new RegExp(`when '${module}' then (\\d+)`))[1]);
     assert.equal(quizCount, moduleQuestions.filter(({ moduleId }) => moduleId === module).length);
     const cardIds = sql.match(new RegExp(`when '${module}' then array\\[(.+)\\]`))[1].match(/fc-[\w-]+/g);
@@ -543,7 +575,7 @@ test(
     );
     assert.equal(
       CRAM_TEST_FORMAT.find((row) => row.id === "minimum-age").value,
-      "14 for the UAG knowledge test; 16 for Remote Pilot Certificate eligibility",
+      "The minimum age is 14 for the UAG knowledge test and 16 for Remote Pilot Certificate eligibility.",
     );
     assert.deepEqual(CRAM_ACS_ROWS, [
       {

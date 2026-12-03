@@ -20,8 +20,8 @@ Free study platform for the FAA Part 107 remote pilot certification exam (UAG), 
 
 - **13 modules** covering the ACS topic areas, with 250+ slides, FAA chart excerpts, citations, exact-slide resume, and reduced-motion support
 - **Module quizzes** with Study Mode and locked-answer Assessment Mode
-- **Practice exam** with a 60-question, 120-minute FAA-like format and a broad untimed Practice Drill drawn from the 169-question bank
-- **65 flashcards**, a printable cram sheet, and 7-day/14-day study plans
+- **Practice exam** with a 60-question, 120-minute FAA-like format and a broad untimed Practice Drill drawn from the 175-question bank
+- **68 flashcards**, a printable cram sheet, and 7-day/14-day study plans
 - **Dashboard** with exact-slide resume, weak-area links, recent activity, and sync status for signed-in learners
 - **Resumable exams**, final review gate, and detailed answer review
 - **Responsive and accessible foundations** including semantic answer groups, live-region feedback, 44px targets, reduced-motion support, and scoped keyboard navigation

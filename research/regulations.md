@@ -3,10 +3,10 @@
 ## Source: FAA.gov (Official)
 
 ### Eligibility (First-Time Pilots)
-- At least 16 years old
+- The minimum age is 14 to take the UAG test and 16 to obtain the Remote Pilot Certificate.
 - Read, speak, write, understand English
 - Physical and mental condition to safely fly a drone
-- Pass the initial aeronautical knowledge exam: "Unmanned Aircraft General – Small (UAG)"
+- Pass the initial aeronautical knowledge exam (UAG), or complete ALC-451 if you hold a non-student Part 61 pilot certificate and have a current flight review
 
 ### Step-by-Step Process
 1. Obtain an FAA Tracking Number (FTN) via IACRA profile
@@ -16,9 +16,13 @@
 5. TSA background check → temporary certificate
 6. Permanent certificate mailed
 
+### UAG Retesting and Test Reports
+- Wait at least 14 calendar days after failing before reapplying under § 107.71. Present the failed Airman Knowledge Test Report before retesting.
+- A passing UAG test report is valid for 24 calendar months for the certificate application under FAA Order 8080.6H.
+
 ### Aeronautical Knowledge Recency
 - The Remote Pilot Certificate itself does not expire; operating privileges require a qualifying recency event within the previous 24 calendar months
-- Passing the initial aeronautical knowledge test is a qualifying § 107.65 event
+- Passing the initial aeronautical knowledge test or completing qualifying initial or recurrent training counts under § 107.65
 - Part 107 Small UAS Recurrent (ALC-677) — free, online, and available to all Part 107 remote pilots
 - Part 107 Small UAS Recurrent — Part 61 Pilots (ALC-515) — for Part 107 pilots who hold a Part 61 pilot certificate other than a student pilot certificate and have a current flight review
 

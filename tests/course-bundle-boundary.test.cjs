@@ -226,7 +226,7 @@ test("representative lesson, quiz, and flashcard content keeps stable IDs", () =
   const questions = getQuestionsForModule("1");
   assert.deepEqual(
     questions.map((question) => question.id),
-    ["m1-q1", "m1-q2", "m1-q3", "m1-q4", "m1-q5", "m1-q6"],
+    ["m1-q1", "m1-q2", "m1-q3", "m1-q4", "m1-q5", "m1-q6", "m1-q7", "m1-q8", "m1-q9", "m1-q10"],
   );
   assert.equal(
     questions[0].prompt,
@@ -242,6 +242,9 @@ test("representative lesson, quiz, and flashcard content keeps stable IDs", () =
       "fc-1-iacra",
       "fc-1-laanc",
       "fc-1-vlos",
+      "fc-1-certificate-age",
+      "fc-1-recency",
+      "fc-1-retest",
     ],
   );
   assert.deepEqual(
