@@ -12,14 +12,16 @@ Apple Sign In is deferred. Anonymous learners remain local-only and do not requi
 
 ## Application environment variables
 
-Set these public variables in `.env.local` for local development and in the appropriate Vercel environments:
+For local development, set these public variables in `.env.local` using the isolated stack:
 
 ```env
-NEXT_PUBLIC_SUPABASE_URL=https://qbeioesktbpvdlgzrgsm.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=<Supabase publishable/anon key>
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<local Supabase publishable/anon key>
 ```
 
 Do not add a service-role key to browser or application configuration. Do not commit `.env.local`, provider secrets, test-account credentials, or copied dashboard values.
+
+With either public variable absent, the course builds and runs with browser-local progress and no account access. Account-enabled builds require both values at build time. The Content Security Policy permits connections to the configured Supabase origin and its Realtime counterpart. Use the approved HTTPS project URL and public key in the Vercel environment. Keep `CRON_SECRET` scoped to the authorized production Vercel environment and use separate credentials from isolated projects when testing account flows.
 
 ## Supabase Auth URL Configuration
 
@@ -31,13 +33,7 @@ In Supabase Dashboard → Authentication → URL Configuration:
   - `https://faa107-training.vercel.app/auth/callback`
   - `http://localhost:3000/auth/callback`
 
-If Vercel preview deployments must complete OAuth, add the documented preview wildcard narrowed to the actual Vercel account/team slug:
-
-```text
-https://*-<vercel-team-or-account-slug>.vercel.app/auth/callback
-```
-
-Use exact production paths and replace the placeholder before saving. The custom domain is the canonical production origin; the Vercel hostname remains an allowed deployed callback.
+The application also enforces its own callback origin allowlist. Use the apex for production, and `http://localhost:3000` for local auth testing. In a disposable local Supabase stack set `site_url` to `http://localhost:3000` and include its exact callback in `additional_redirect_urls`. Preview OAuth would require separate approval and alignment of the provider and application allowlists.
 
 ## Provider state
 
@@ -54,6 +50,12 @@ The app-facing `/auth/callback` route and Google-facing Supabase callback are in
 ### Email/password
 
 Signup supplies the application callback as `emailRedirectTo`. When Confirm Email is enabled, confirmation mail must be allowed to return to `/auth/callback`. Customized email templates must honor the redirect supplied by the signup request rather than a stale localhost URL.
+
+The reset action verifies the account on the server and binds the update to that request's session. It currently accepts an authenticated session for that account. A stricter recovery-only rule needs verified recovery evidence and testing with real reset emails and an already-signed-in browser before rollout. Provider-side password-change policy also applies to updates initiated outside this page. See [Supabase password-based authentication](https://supabase.com/docs/guides/auth/passwords).
+
+### Pending hosted verification
+
+The audit cites a prior exposure of the restricted Resend SMTP key. Current rotation and revocation status, Google OAuth publishing and branding, and live mail delivery are unverified. With approval, confirm SMTP key status in Resend and Supabase, replace the key if needed, test signup and reset email delivery and callback completion with a test account, then revoke the superseded key. Verify the Google chooser with an authorized account and record the displayed application name and current publishing status separately.
 
 ### Apple
 

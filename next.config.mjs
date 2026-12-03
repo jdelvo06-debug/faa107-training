@@ -1,8 +1,19 @@
-const SUPABASE_PROJECT_ORIGIN = "https://qbeioesktbpvdlgzrgsm.supabase.co";
-const SUPABASE_REALTIME_ORIGIN = "wss://qbeioesktbpvdlgzrgsm.supabase.co";
+function supabaseConnectSources() {
+  const value = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!value || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return [];
 
-// The Supabase project ref is public routing metadata, not a credential. Keeping
-// these origins explicit makes a project migration require a deliberate CSP update.
+  const url = new URL(value);
+  const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  if ((url.protocol !== "https:" && !(loopback && url.protocol === "http:"))
+    || !/^(?:[a-z0-9.-]+|\[[a-f0-9:.]+\])$/.test(url.hostname)
+    || url.username || url.password) {
+    throw new Error("NEXT_PUBLIC_SUPABASE_URL must use HTTPS or loopback HTTP.");
+  }
+
+  const realtimeProtocol = url.protocol === "https:" ? "wss:" : "ws:";
+  return [url.origin, `${realtimeProtocol}//${url.host}`];
+}
+
 const contentSecurityPolicy = [
   "default-src 'self'",
   "base-uri 'self'",
@@ -13,7 +24,7 @@ const contentSecurityPolicy = [
   // Tailwind/React components use inline style attributes in the current app.
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
-  `connect-src 'self' ${SUPABASE_PROJECT_ORIGIN} ${SUPABASE_REALTIME_ORIGIN}`,
+  ["connect-src 'self'", ...supabaseConnectSources()].join(" "),
   "font-src 'self'",
   "form-action 'self'",
 ].join("; ");
@@ -40,7 +51,14 @@ const serviceWorkerHeaders = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  poweredByHeader: false,
   reactStrictMode: true,
+  async rewrites() {
+    return [{
+      source: "/images/charts/airport-beacons.png",
+      destination: "/images/charts/obstacle-symbols.png",
+    }];
+  },
   async headers() {
     return [
       {

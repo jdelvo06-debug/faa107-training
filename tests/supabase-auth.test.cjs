@@ -24,7 +24,7 @@ function flushPromises() {
   return new Promise((resolve) => setImmediate(resolve));
 }
 
-function renderDashboard({ user, loading, resetProgress }) {
+function renderDashboard({ user, loading, resetProgress, progressSync = { status: "idle" } }) {
   const source = read("components/dashboard-summary.tsx");
   const compiled = ts.transpileModule(source, {
     compilerOptions: {
@@ -72,7 +72,7 @@ function renderDashboard({ user, loading, resetProgress }) {
       return new Proxy({}, { get: (_target, key) => String(key) });
     }
     if (specifier === "@/components/auth-provider") {
-      return { useAuth: () => ({ user, loading, resetProgress }) };
+      return { useAuth: () => ({ user, loading, progressSync, resetProgress }) };
     }
     if (specifier === "@/lib/site-policy") return { ACCOUNT_DELETION_URL: "mailto:support@opensentry.org?subject=FAA%20107%20account%20deletion%20request" };
     if (specifier === "@/lib/course-metadata") {
@@ -88,6 +88,7 @@ function renderDashboard({ user, loading, resetProgress }) {
       };
     }
     if (specifier === "@/lib/progress-storage") return { useProgress: () => progress };
+    if (specifier === "@/lib/progress-sync") return { PROGRESS_RESET_STORAGE_ERROR: "ProgressResetStorageError" };
     if (specifier === "./modern-flight-school.module.css") {
       return {
         __esModule: true,
@@ -231,7 +232,7 @@ function mountAuthProvider() {
       return {
         clearResetExamDraft() {},
         getProgressOwner() { return authChanges.at(-1) ?? null; },
-        resetProgress() { localResetCalls += 1; },
+        resetProgress() { localResetCalls += 1; return true; },
         setProgressOwner() {},
         subscribeProgressWrites: () => () => {},
       };
@@ -591,9 +592,31 @@ test("dashboard reset stays inert while auth is unresolved and preserves pending
   await resetAttempt;
   assert.match(
     failure.textContent(failure.findResetStatus()),
-    /Reset failed\. Your progress was not changed\. Please try again\./,
+    /The account reset could not be confirmed\. Please try again\./,
   );
   failure.restore();
+});
+
+test("dashboard distinguishes a completed server reset from a local refresh failure", async () => {
+  const progressSync = { status: "local-only" };
+  const dashboard = renderDashboard({
+    user: { id: "11111111-1111-4111-8111-111111111111" },
+    loading: false,
+    progressSync,
+    async resetProgress() {
+      const failure = new Error("Account progress was reset. Refresh this page after browser storage is available to update this device.");
+      failure.name = "ProgressResetStorageError";
+      throw failure;
+    },
+  });
+  try {
+    await dashboard.findResetButton().props.onClick();
+    assert.match(dashboard.textContent(dashboard.findResetStatus()), /Account progress was reset.*Refresh this page/);
+    progressSync.status = "synced";
+    assert.equal(dashboard.textContent(dashboard.findResetStatus()), "");
+  } finally {
+    dashboard.restore();
+  }
 });
 
 test("a newer auth event prevents a deferred initial user from reactivating the old owner", async () => {

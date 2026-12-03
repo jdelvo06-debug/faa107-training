@@ -8,9 +8,12 @@ import {
   SAFETY_EVENT_REPORTING_SUMMARY,
   SMALL_UAS_WEIGHT_SUMMARY,
   UAG_AGE_SUMMARY,
+  UAG_QUESTION_COUNT_SUMMARY,
   UAG_PASSING_REPORT_SUMMARY,
   UAG_RETEST_SUMMARY,
 } from "@/lib/regulatory-sources";
+
+import { UAG_SCORED_QUESTION_TARGETS, UAG_TOPIC_WEIGHTS } from "@/lib/acs-weights";
 
 const { operatingLimitations, registration, recency, acsWeighting } =
   GOVERNED_FACTS;
@@ -85,6 +88,13 @@ export const CRAM_OPERATING_LIMITS = [
   },
 ] as const;
 
+export const CRAM_CERTIFICATE_AND_WAIVER_DUTIES = [
+  { label: "Certificate and inspection (§ 107.7)", value: `${GOVERNED_FACTS.certificateAndWaivers.inspection} ${GOVERNED_FACTS.certificateAndWaivers.faaInspection}` },
+  { label: "Change of address (§ 107.77)", value: GOVERNED_FACTS.certificateAndWaivers.addressChange },
+  { label: "Registration marking (§ 48.205)", value: registration.marking },
+  { label: "Waiver limits (§ 107.205)", value: GOVERNED_FACTS.certificateAndWaivers.waiverLimits },
+] as const;
+
 export const CRAM_OPERATIONS_OVER_PEOPLE = OPERATIONS_OVER_PEOPLE_SUMMARIES;
 
 export const CRAM_MOVING_VEHICLES = [
@@ -95,6 +105,7 @@ export const CRAM_MOVING_VEHICLES = [
 ] as const;
 
 export const CRAM_PREFLIGHT_AND_PAYLOAD = [
+  { label: "Damaged propeller (§ 107.15)", value: GOVERNED_FACTS.safeOperation.damagedPropeller },
   { label: "Control links (§ 107.49)", value: GOVERNED_FACTS.preflightAndPayload.controlLinks },
   { label: "Available power (§ 107.49)", value: GOVERNED_FACTS.preflightAndPayload.availablePower },
   { label: "Payload security and handling (§ 107.49)", value: GOVERNED_FACTS.preflightAndPayload.securePayload },
@@ -165,55 +176,36 @@ export const CRAM_WEATHER_MINIMUMS = [
   },
 ] as const;
 
-function percentRange(range: { minPercent: number; maxPercent: number }) {
-  return `${range.minPercent}–${range.maxPercent}%`;
-}
-
-function estimatedQuestionRange(range: {
-  minPercent: number;
-  maxPercent: number;
-}) {
-  const minimum = Math.round(
-    (range.minPercent / 100) * acsWeighting.totalQuestions,
-  );
-  const maximum = Math.round(
-    (range.maxPercent / 100) * acsWeighting.totalQuestions,
-  );
-  return `${minimum}–${maximum}`;
-}
-
-export const CRAM_ACS_ROWS = [
+export const CRAM_UAG_TOPIC_ROWS = [
   {
     area: "I",
     topic: "Regulations",
-    weight: percentRange(acsWeighting.ranges.regulations),
-    estimatedQuestions: estimatedQuestionRange(acsWeighting.ranges.regulations),
+    weight: UAG_TOPIC_WEIGHTS.regulations,
+    estimatedQuestions: UAG_SCORED_QUESTION_TARGETS["Regulations"],
   },
   {
     area: "II",
     topic: "Airspace & Operating Requirements",
-    weight: percentRange(acsWeighting.ranges.airspace),
-    estimatedQuestions: estimatedQuestionRange(acsWeighting.ranges.airspace),
+    weight: UAG_TOPIC_WEIGHTS.airspace,
+    estimatedQuestions: UAG_SCORED_QUESTION_TARGETS["Airspace"],
   },
   {
     area: "III",
     topic: "Weather",
-    weight: percentRange(acsWeighting.ranges.weather),
-    estimatedQuestions: estimatedQuestionRange(acsWeighting.ranges.weather),
+    weight: UAG_TOPIC_WEIGHTS.weather,
+    estimatedQuestions: UAG_SCORED_QUESTION_TARGETS["Weather"],
   },
   {
     area: "IV",
     topic: "Loading & Performance",
-    weight: percentRange(acsWeighting.ranges.loadingPerformance),
-    estimatedQuestions: estimatedQuestionRange(
-      acsWeighting.ranges.loadingPerformance,
-    ),
+    weight: UAG_TOPIC_WEIGHTS.loadingPerformance,
+    estimatedQuestions: UAG_SCORED_QUESTION_TARGETS["Loading & Performance"],
   },
   {
     area: "V",
     topic: "Operations",
-    weight: percentRange(acsWeighting.ranges.operations),
-    estimatedQuestions: estimatedQuestionRange(acsWeighting.ranges.operations),
+    weight: UAG_TOPIC_WEIGHTS.operations,
+    estimatedQuestions: UAG_SCORED_QUESTION_TARGETS["Operations"],
   },
 ] as const;
 
@@ -221,7 +213,7 @@ export const CRAM_TEST_FORMAT = [
   {
     id: "questions",
     label: "Questions",
-    value: `${acsWeighting.totalQuestions} multiple-choice questions`,
+    value: UAG_QUESTION_COUNT_SUMMARY,
   },
   {
     id: "time",

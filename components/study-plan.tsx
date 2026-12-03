@@ -254,7 +254,7 @@ export function StudyPlan() {
           <li>• Open a <span className="font-semibold text-foreground">live sectional chart</span> (SkyVector.com) while studying Module 4.</li>
           <li>• The official FAA study guide is free — use it as backup reference.</li>
           <li>• Sleep matters. Your brain consolidates what you studied during sleep.</li>
-          <li>• The test is {GOVERNED_FACTS.acsWeighting.totalQuestions} questions in {GOVERNED_FACTS.acsWeighting.testingTimeMinutes} minutes — that&apos;s {GOVERNED_FACTS.acsWeighting.testingTimeMinutes / GOVERNED_FACTS.acsWeighting.totalQuestions} minutes per question. Don&apos;t rush.</li>
+          <li>• Budget {GOVERNED_FACTS.acsWeighting.testingTimeMinutes} minutes for {GOVERNED_FACTS.acsWeighting.scoredQuestions} scored questions and {GOVERNED_FACTS.acsWeighting.validationQuestions} unscored questions on the real test.</li>
         </ul>
       </section>
     </div>

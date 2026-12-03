@@ -21,7 +21,9 @@ function loadTypeScriptModule(relativePath) {
   }).outputText;
   const loaded = { exports: {} };
   const compile = new Function("exports", "require", "module", output);
-  compile(loaded.exports, require, loaded);
+  compile(loaded.exports, (specifier) => specifier.startsWith("@/")
+    ? loadTypeScriptModule(`${specifier.slice(2)}.ts`)
+    : require(specifier), loaded);
   return loaded.exports;
 }
 
@@ -65,16 +67,18 @@ test("robots excludes authentication and prototypes and advertises the canonical
 
 test("sitemap contains every required canonical route with route-specific policy", () => {
   const { default: sitemap } = loadTypeScriptModule("app/sitemap.ts");
+  const { courseModuleMetadata } = loadTypeScriptModule("lib/course-metadata.ts");
+  const { getQuestionsForModule } = loadTypeScriptModule("lib/questions.ts");
+  const { getFlashcardsForModule } = loadTypeScriptModule("lib/flashcards.ts");
   const entries = sitemap();
   const expectedPaths = [
     "/", "/modules", "/flashcards", "/exam", "/cram-sheet", "/study-plan",
-    "/dashboard", "/resources", "/about", "/privacy", "/terms", "/exam/results",
-    ...Array.from({ length: 13 }, (_, index) => `/modules/${index + 1}`),
-    ...Array.from({ length: 13 }, (_, index) => `/modules/${index + 1}/quiz`),
-    ...Array.from({ length: 13 }, (_, index) => `/modules/${index + 1}/flashcards`),
+    "/resources", "/about", "/privacy", "/terms",
+    ...courseModuleMetadata.map(({ id }) => `/modules/${id}`),
+    ...courseModuleMetadata.filter(({ id }) => getQuestionsForModule(id).length > 0).map(({ id }) => `/modules/${id}/quiz`),
+    ...courseModuleMetadata.filter(({ id }) => getFlashcardsForModule(id).length > 0).map(({ id }) => `/modules/${id}/flashcards`),
   ];
 
-  assert.equal(entries.length, 51);
   assert.deepEqual(entries.map(({ url }) => new URL(url).pathname), expectedPaths);
   assert.equal(entries.every(({ url }) => url.startsWith("https://faa107training.org/")), true);
   assert.equal(entries.every(({ lastModified }) => lastModified instanceof Date), true);
@@ -97,7 +101,6 @@ test("sitemap contains every required canonical route with route-specific policy
     { frequency: "monthly", priority: 0.7 },
   );
   assert.equal(byPath.get("/exam").changeFrequency, "weekly");
-  assert.equal(byPath.get("/dashboard").changeFrequency, "weekly");
   assert.equal(byPath.get("/about").priority, 0.6);
 });
 

@@ -91,7 +91,8 @@ function harness(t) {
   return {
     state, render, courseModule, connection,
     title: () => find(node => node.type === 'h2')?.props.children,
-    waiting: () => tree.props.role === 'status',
+    waiting: () => Boolean(find(node => node.props?.role === 'status')),
+    slideButton: number => find(node => node.props?.['aria-label'] === `Go to slide ${number}`),
     navigate(number) { find(node => node.props?.['aria-label'] === `Go to slide ${number}`).props.onClick(); render(); },
   };
 }
@@ -105,6 +106,8 @@ test('waits for authenticated cloud restoration without writing an anonymous fir
   h.state.progress = bookmark(1);
   h.render();
   assert.equal(h.waiting(), true);
+  assert.equal(h.title(), 'Slide 1');
+  assert.equal(h.slideButton(2).props.disabled, true);
   h.state.auth = { user: { id: 'account-a' }, loading: false, progressSync: { userId: 'account-a', status: 'saving' } };
   h.render();
   assert.equal(h.waiting(), true);
@@ -131,6 +134,7 @@ test('restores each account separately and never uses the previous owner while s
   h.state.auth = { user: { id: 'account-b' }, loading: false, progressSync: { userId: 'account-a', status: 'synced' } };
   h.render();
   assert.equal(h.waiting(), true);
+  assert.equal(h.title(), 'Slide 1');
   h.state.auth.progressSync = { userId: 'account-b', status: 'synced' };
   h.state.progress = bookmark(2);
   h.render();

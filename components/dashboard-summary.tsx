@@ -7,13 +7,15 @@ import { useAuth } from "@/components/auth-provider";
 import { courseModuleMetadata as modules } from "@/lib/course-metadata";
 import { getFlashcardTotals, getOverallProgress, getResumeTarget, getTopicModuleHref, getWeakAreas } from "@/lib/progress-selectors";
 import { useProgress } from "@/lib/progress-storage";
+import { PROGRESS_RESET_STORAGE_ERROR } from "@/lib/progress-sync";
 import { ACCOUNT_DELETION_URL } from "@/lib/site-policy";
 import styles from "./modern-flight-school.module.css";
 
 export function DashboardSummary() {
-  const { user, loading, resetProgress } = useAuth();
+  const { user, loading, progressSync, resetProgress } = useAuth();
   const [resetting, setResetting] = useState(false);
-  const [resetError, setResetError] = useState<string | null>(null);
+  const [resetFailure, setResetFailure] = useState<{ message: string; confirmed: boolean } | null>(null);
+  const resetError = resetFailure?.confirmed && progressSync.status === "synced" ? null : resetFailure?.message;
   const progress = useProgress();
   const overall = getOverallProgress(progress);
   const target = getResumeTarget(progress);
@@ -29,12 +31,16 @@ export function DashboardSummary() {
       : "Reset progress? This removes saved progress and your unfinished exam from this browser only. This cannot be undone.";
     if (!window.confirm(confirmation)) return;
 
-    setResetError(null);
+    setResetFailure(null);
     setResetting(true);
     try {
       await resetProgress();
-    } catch {
-      setResetError("Reset failed. Your progress was not changed. Please try again.");
+    } catch (error) {
+      const confirmed = error instanceof Error && error.name === PROGRESS_RESET_STORAGE_ERROR;
+      const unconfirmedMessage = user
+        ? "The account reset could not be confirmed. Please try again."
+        : "Reset failed. Your progress was not changed. Please try again.";
+      setResetFailure({ confirmed, message: confirmed ? error.message : unconfirmedMessage });
     } finally {
       setResetting(false);
     }

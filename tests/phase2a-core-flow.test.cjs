@@ -185,11 +185,11 @@ test("FAA timed session round-trips exact variant, presentation, learner state, 
   const { createActiveExamSession, restoreActiveExamSession } =
     loadTypeScriptModule("lib/exam-session.ts");
   const topics = {
-    Regulations: 12,
+    Regulations: 29,
     Airspace: 12,
-    Weather: 9,
-    "Loading & Performance": 6,
-    Operations: 21,
+    Weather: 3,
+    "Loading & Performance": 1,
+    Operations: 15,
   };
   const questions = Object.entries(topics).flatMap(([topic, count]) =>
     Array.from({ length: count }, (_, index) =>
@@ -597,7 +597,7 @@ test("expired FAA timed sessions restore at zero so their saved snapshot can com
   const { buildFaaTimedExam } = loadTypeScriptModule("lib/assessment-engine.ts");
   const { createActiveExamSession, restoreActiveExamSession } =
     loadTypeScriptModule("lib/exam-session.ts");
-  const topics = { Regulations: 12, Airspace: 12, Weather: 9, "Loading & Performance": 6, Operations: 21 };
+  const topics = { Regulations: 29, Airspace: 12, Weather: 3, "Loading & Performance": 1, Operations: 15 };
   const questions = Object.entries(topics).flatMap(([topic, count]) =>
     Array.from({ length: count }, (_, index) => question(`${topic}-expired-${index}`, index % 4, topic)),
   );

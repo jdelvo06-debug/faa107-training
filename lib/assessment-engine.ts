@@ -1,3 +1,4 @@
+import { UAG_SCORED_QUESTION_TARGETS } from "@/lib/acs-weights";
 import { getQuestionFigure } from "@/lib/question-figures";
 import type {
   AssessmentVariant,
@@ -8,13 +9,8 @@ import type {
   TopicArea,
 } from "@/lib/types";
 
-export const FAA_EXAM_TARGETS: Readonly<Record<TopicArea, number>> = {
-  Regulations: 12,
-  Airspace: 12,
-  Weather: 9,
-  "Loading & Performance": 6,
-  Operations: 21,
-};
+export const FAA_EXAM_TARGETS: Readonly<Record<TopicArea, number>> =
+  UAG_SCORED_QUESTION_TARGETS;
 
 export interface DeterministicOptions {
   seed: number;
@@ -136,6 +132,7 @@ export function restorePresentationQuestion(
 
   return {
     sourceQuestionId: question.id,
+    ...(question.contentRevision === undefined ? {} : { contentRevision: question.contentRevision }),
     prompt: question.prompt,
     choices: sourceChoiceIndexes.map((index) => question.choices[index]),
     correctIndex: sourceChoiceIndexes.indexOf(question.correctIndex),
@@ -178,7 +175,7 @@ export function buildFaaTimedExam(
 
   const selected = (Object.entries(FAA_EXAM_TARGETS) as [TopicArea, number][])
     .flatMap(([topic, target]) => {
-      const candidates = uniquePool.filter((question) => question.topic === topic);
+      const candidates = uniquePool.filter((question) => question.topic === topic && question.faaTimedEligible !== false);
       if (candidates.length < target) {
         throw new Error(
           `${topic} requires ${target} unique questions; received ${candidates.length}.`,

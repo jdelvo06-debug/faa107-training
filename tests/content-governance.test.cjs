@@ -273,20 +273,43 @@ test("Module 5 teaches that a quiet frequency does not establish separation or t
   assert.ok(examQuestions.some(({ id }) => id === scenario.id));
 });
 
-test("current database validators match Module 1, 2, 4, 5, and 7 review and assessment IDs", () => {
+test("Module 10 teaches keeping the aircraft grounded until a compatible propeller is verified", () => {
+  const { GOVERNED_FACTS, OFFICIAL_REGULATORY_SOURCES, PROPELLER_REPLACEMENT_ANSWER } =
+    loadTypeScriptModule("lib/regulatory-sources");
+  const { CRAM_PREFLIGHT_AND_PAYLOAD } = loadTypeScriptModule("lib/cram-sheet-data");
+  const inspection = slideById("m10-2");
+  const lesson = JSON.stringify(inspection.blocks);
+  const fact = GOVERNED_FACTS.safeOperation.damagedPropeller;
+  assert.match(fact, /ground.*compatible replacement.*preflight/i);
+  assert.ok(lesson.includes(fact));
+  assert.ok(inspection.sources.some(({ href }) => href === OFFICIAL_REGULATORY_SOURCES.conditionForSafeOperation.url));
+  assert.ok(inspection.sources.some(({ href }) => href === OFFICIAL_REGULATORY_SOURCES.faaMaintenanceGuidance.url));
+  assert.ok(flashcardById("fc-10-prop-replace").back.includes(fact));
+  assert.ok(CRAM_PREFLIGHT_AND_PAYLOAD.some(({ value }) => value === fact));
+  const quiz = questionById("m10-q2");
+  const exam = questionById("exam-maint-1");
+  assert.match(quiz.choices[quiz.correctIndex], /compatible propeller/i);
+  assert.match(exam.prompt, /compatibility.*has not been verified/i);
+  assert.equal(exam.choices[exam.correctIndex], PROPELLER_REPLACEMENT_ANSWER);
+  assert.match(exam.choices[exam.correctIndex], /^Keep the drone grounded/);
+  assert.ok(exam.contentRevision > 0);
+  for (const question of [quiz, exam]) assert.ok(question.explanation.includes(fact));
+});
+
+test("current database validators match Module 1, 2, 4, 5, 7, and 9 review and assessment IDs", () => {
   const { moduleQuestions, examQuestions } = loadTypeScriptModule("lib/questions");
   const { flashcards } = loadTypeScriptModule("lib/flashcards");
   const directory = path.join(root, "supabase/migrations");
   const filename = fs.readdirSync(directory).find((name) => name.endsWith("_module_7_preflight_module_13_payload.sql"));
   assert.ok(filename, "Missing preflight and payload progress migration");
   const preflightSql = fs.readFileSync(path.join(directory, filename), "utf8");
-  const airportMigration = fs.readdirSync(directory).find((name) => name.endsWith("_module_5_airport_radio_and_traffic.sql"));
-  assert.ok(airportMigration, "Missing Module 5 progress migration");
-  const sql = fs.readFileSync(path.join(directory, airportMigration), "utf8");
+  const closeoutMigration = fs.readdirSync(directory).find((name) => name.endsWith("_curriculum_certificate_waiver_night_vision.sql"));
+  assert.ok(closeoutMigration, "Missing curriculum audit progress migration");
+  const sql = fs.readFileSync(path.join(directory, closeoutMigration), "utf8");
   const flashcardMigration = path.join(directory, "20261203192241_module_4_sectional_chart_questions.sql");
   const flashcardSql = fs.readFileSync(flashcardMigration, "utf8");
 
-  for (const module of ["1", "2", "4", "5", "7"]) {
+  for (const module of ["1", "2", "4", "5", "7", "9"]) {
     const quizCount = Number(sql.match(new RegExp(`when '${module}' then (\\d+)`))[1]);
     assert.equal(quizCount, moduleQuestions.filter(({ moduleId }) => moduleId === module).length);
     const cardIds = flashcardSql.match(new RegExp(`when '${module}' then array\\[(.+)\\]`))[1].match(/fc-[\w-]+/g);
@@ -298,6 +321,41 @@ test("current database validators match Module 1, 2, 4, 5, and 7 review and asse
     assert.deepEqual(new Set(bank.map(({ id }) => id)), new Set(Array.from({ length: max }, (_, i) => `exam-${topic}-${i + 1}`)));
   }
   assert.equal(Number(sql.match(/total_value > (\d+)/)[1]), examQuestions.length);
+});
+
+test("Module 2 teaches certificate duties, external marking, and both waiver carriage limits", () => {
+  const { GOVERNED_FACTS, OFFICIAL_REGULATORY_SOURCES } = loadTypeScriptModule("lib/regulatory-sources");
+  const { CRAM_CERTIFICATE_AND_WAIVER_DUTIES } = loadTypeScriptModule("lib/cram-sheet-data");
+  const certificate = JSON.stringify(slideById("m2-1").blocks);
+  const waiver = JSON.stringify(slideById("m2-12").blocks);
+  assert.match(certificate, /NTSB or TSA representative.*federal, state, or local law enforcement/);
+  assert.match(certificate, /30 days.*until you notify the FAA/);
+  assert.match(waiver, /cannot waive § 107.25 or § 107.31.*compensation or hire/);
+  assert.match(waiver, /hazardous-material prohibition.*outside the waiver list/);
+  assert.ok(slideById("m2-12").sources.some(({ href }) => href === OFFICIAL_REGULATORY_SOURCES.waiverPolicy.url));
+  assert.ok(CRAM_CERTIFICATE_AND_WAIVER_DUTIES.some(({ value }) => value === GOVERNED_FACTS.registration.marking));
+  for (const [id, expected] of [
+    ["m2-q13", /Present the certificate and identification/],
+    ["m2-q14", /Notify the FAA before exercising certificate privileges again/],
+    ["m2-q15", /external surface of the aircraft/],
+    ["m2-q16", /bars that waiver for paid carriage/],
+  ]) {
+    const question = questionById(id);
+    assert.match(question.choices[question.correctIndex], expected);
+  }
+});
+
+test("Module 9 teaches dark adaptation and off-center viewing for ground observers", () => {
+  const vision = JSON.stringify(slideById("m9-3").blocks);
+  assert.match(vision, /Rods.*30 minutes/);
+  for (const content of [JSON.stringify(slideById("m2-7").blocks), flashcardById("fc-2-night").back]) {
+    assert.match(content, /30 minutes before official sunrise.*30 minutes after official sunset.*Air Almanac/);
+  }
+  assert.match(vision, /night blind spot.*slightly off-center/);
+  assert.doesNotMatch(JSON.stringify(slideById("m9-6").blocks), /Coriolis illusion|The leans/);
+  assert.match(JSON.stringify(slideById("m9-5").blocks), /Hypoxia can cause some of the same symptoms/);
+  const question = questionById("m9-q6");
+  assert.match(question.choices[question.correctIndex], /slightly to one side/);
 });
 
 test("Module 4 figure questions use the dated FAA sectional and verified chart readings", () => {
@@ -403,12 +461,15 @@ test(
       "loading-performance",
       "preflight-and-payload",
       "airport-radio-and-traffic",
+      "condition-for-safe-operation",
       "registration",
+      "certificate-and-waiver-duties",
       "alcohol-drug-restrictions",
       "recurrent-training-certificate-terminology",
       "operations-over-people",
       "remote-id",
       "airspace-weather-minimums",
+      "night-operations-and-vision",
       "faa-acs-weighting",
     ];
 
@@ -438,7 +499,7 @@ test(
 
     assert.deepEqual(
       [...APPROVED_REGULATORY_SOURCE_HOSTS],
-      ["faa.gov", "ecfr.gov"],
+      ["faa.gov", "ecfr.gov", "media.psiexams.com"],
     );
     const officialSources = Object.values(OFFICIAL_REGULATORY_SOURCES);
     assert.equal(
@@ -517,7 +578,9 @@ test(
       safetyEventReportDays: 10,
       propertyDamageThresholdExclusiveDollars: 500,
     });
-    assert.deepEqual(GOVERNED_FACTS.registration, {
+    const { marking, ...registration } = GOVERNED_FACTS.registration;
+    assert.match(marking, /legibly on an external surface/);
+    assert.deepEqual(registration, {
       requiredForPart107: true,
       validityYears: 3,
       registrationIsPerAircraft: true,
@@ -584,7 +647,7 @@ test(
       SAFETY_EVENT_REPORTING_SUMMARY,
     } = loadTypeScriptModule("lib/regulatory-sources");
     const {
-      CRAM_ACS_ROWS,
+      CRAM_UAG_TOPIC_ROWS,
       CRAM_AIRPORT_SYMBOL_COLORS,
       CRAM_AIRSPACE_ROWS,
       CRAM_OPERATING_LIMITS,
@@ -682,36 +745,38 @@ test(
       CRAM_TEST_FORMAT.find((row) => row.id === "minimum-age").value,
       "The minimum age is 14 for the UAG knowledge test and 16 for Remote Pilot Certificate eligibility.",
     );
-    assert.deepEqual(CRAM_ACS_ROWS, [
+    assert.equal(CRAM_TEST_FORMAT.find(({ id }) => id === "questions").value,
+      "60 scored multiple-choice questions plus 5 unscored validation questions");
+    assert.deepEqual(CRAM_UAG_TOPIC_ROWS, [
       {
         area: "I",
         topic: "Regulations",
-        weight: "15–25%",
-        estimatedQuestions: "9–15",
+        weight: "48%",
+        estimatedQuestions: 29,
       },
       {
         area: "II",
         topic: "Airspace & Operating Requirements",
-        weight: "15–25%",
-        estimatedQuestions: "9–15",
+        weight: "20%",
+        estimatedQuestions: 12,
       },
       {
         area: "III",
         topic: "Weather",
-        weight: "11–16%",
-        estimatedQuestions: "7–10",
+        weight: "5%",
+        estimatedQuestions: 3,
       },
       {
         area: "IV",
         topic: "Loading & Performance",
-        weight: "7–11%",
-        estimatedQuestions: "4–7",
+        weight: "2%",
+        estimatedQuestions: 1,
       },
       {
         area: "V",
         topic: "Operations",
-        weight: "35–45%",
-        estimatedQuestions: "21–27",
+        weight: "25%",
+        estimatedQuestions: 15,
       },
     ]);
   },
@@ -910,36 +975,36 @@ test(
       true,
     );
 
-    const { ACS_TOPIC_WEIGHTS } = loadTypeScriptModule("lib/acs-weights");
+    const { UAG_TOPIC_WEIGHTS } = loadTypeScriptModule("lib/acs-weights");
     assert.equal(
-      lines.includes(`| I | Regulations | ${ACS_TOPIC_WEIGHTS.regulations} |`),
+      lines.includes(`| I | Regulations | ${UAG_TOPIC_WEIGHTS.regulations} |`),
       true,
     );
     assert.equal(
       lines.includes(
-        `| II | Airspace Classification & Operating Requirements | ${ACS_TOPIC_WEIGHTS.airspace} |`,
+        `| II | Airspace Classification & Operating Requirements | ${UAG_TOPIC_WEIGHTS.airspace} |`,
       ),
       true,
     );
     assert.equal(
-      lines.includes(`| III | Weather | ${ACS_TOPIC_WEIGHTS.weather} |`),
+      lines.includes(`| III | Weather | ${UAG_TOPIC_WEIGHTS.weather} |`),
       true,
     );
     assert.equal(
       lines.includes(
-        `| IV | Loading & Performance | ${ACS_TOPIC_WEIGHTS.loadingPerformance} |`,
+        `| IV | Loading & Performance | ${UAG_TOPIC_WEIGHTS.loadingPerformance} |`,
       ),
       true,
     );
     assert.equal(
-      lines.includes(`| V | Operations | ${ACS_TOPIC_WEIGHTS.operations} |`),
+      lines.includes(`| V | Operations | ${UAG_TOPIC_WEIGHTS.operations} |`),
       true,
     );
   },
 );
 
 test(
-  "registration, alcohol, over-people, and ACS duplicates remain tied to canonical values",
+  "registration, alcohol, over-people, and UAG weighting remain tied to canonical values",
   { skip: !fs.existsSync(registryPath) },
   () => {
     const {
@@ -947,8 +1012,7 @@ test(
       GOVERNED_FACTS,
       OPERATIONS_OVER_PEOPLE_SUMMARIES,
     } = loadTypeScriptModule("lib/regulatory-sources");
-    const { ACS_TOPIC_WEIGHT_RANGES, ACS_TOPIC_WEIGHTS, describeAcsRanges } =
-      loadTypeScriptModule("lib/acs-weights");
+    const { UAG_TOPIC_WEIGHTS } = loadTypeScriptModule("lib/acs-weights");
     const { FAA_EXAM_TARGETS } = loadTypeScriptModule(
       "lib/assessment-engine",
     );
@@ -985,41 +1049,22 @@ test(
       ]),
     );
 
-    assert.equal(
-      describeAcsRanges({
-        regulations: "reg-range",
-        airspace: "air-range",
-        operations: "ops-range",
-      }),
-      "Operations has the largest current ACS range at ops-range. Regulations are reg-range and Airspace & Requirements are air-range.",
-    );
+    const weightingQuestion = questionById("m11-q2");
+    assert.equal(weightingQuestion.choices[weightingQuestion.correctIndex], "Regulations");
+    assert.match(weightingQuestion.explanation, /Regulations the largest share at 48%/);
+    assert.match(flashcardById("fc-11-topic-weight").back, new RegExp(`Regulations ${UAG_TOPIC_WEIGHTS.regulations}`));
+    assert.equal(GOVERNED_FACTS.acsWeighting.effectiveDate, "2025-09-29");
 
-    const acsQuestion = questionById("m11-q2");
-    assert.equal(
-      acsQuestion.explanation,
-      describeAcsRanges(ACS_TOPIC_WEIGHTS),
-    );
-
-    const topicMap = {
-      Regulations: "regulations",
-      Airspace: "airspace",
-      Weather: "weather",
-      "Loading & Performance": "loadingPerformance",
-      Operations: "operations",
-    };
+    assert.deepEqual(FAA_EXAM_TARGETS, {
+      Regulations: 29,
+      Airspace: 12,
+      Weather: 3,
+      "Loading & Performance": 1,
+      Operations: 15,
+    });
     assert.equal(
       Object.values(FAA_EXAM_TARGETS).reduce((sum, count) => sum + count, 0),
-      GOVERNED_FACTS.acsWeighting.totalQuestions,
+      GOVERNED_FACTS.acsWeighting.scoredQuestions,
     );
-    for (const [topic, target] of Object.entries(FAA_EXAM_TARGETS)) {
-      const range = ACS_TOPIC_WEIGHT_RANGES[topicMap[topic]];
-      const targetPercent =
-        (target / GOVERNED_FACTS.acsWeighting.totalQuestions) * 100;
-      assert.ok(
-        targetPercent >= range.minPercent &&
-          targetPercent <= range.maxPercent,
-        `${topic} target ${target} (${targetPercent}%) must remain within its ACS range`,
-      );
-    }
   },
 );

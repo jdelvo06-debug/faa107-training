@@ -61,11 +61,11 @@ function question(id, topic, correctIndex = 1) {
 }
 
 const targetCounts = {
-  Regulations: 12,
+  Regulations: 29,
   Airspace: 12,
-  Weather: 9,
-  "Loading & Performance": 6,
-  Operations: 21,
+  Weather: 3,
+  "Loading & Performance": 1,
+  Operations: 15,
 };
 
 function sufficientPool(extraPerTopic = 3) {
@@ -142,6 +142,103 @@ test("both exam modes restore a chart question with its chosen answer and grade 
   }
 });
 
+test("older timed exams and drills require the corrected propeller answer without losing other work", () => {
+  const { buildFaaTimedExam, buildPracticeDrill } = loadTypeScriptModule("lib/assessment-engine.ts");
+  const { createActiveExamSession, restoreActiveExamSession, createExamSubmissionController } =
+    loadTypeScriptModule("lib/exam-session.ts");
+  const { examQuestions } = loadTypeScriptModule("lib/questions.ts");
+  const { PROPELLER_REPLACEMENT_ANSWER } = loadTypeScriptModule("lib/regulatory-sources.ts");
+  const id = "exam-maint-1";
+  const now = 1_000_000;
+
+  for (const [variant, build] of [["faa_timed", buildFaaTimedExam], ["practice_drill", buildPracticeDrill]]) {
+    let seed = 0;
+    let pool = build(examQuestions, { seed });
+    while (!pool.some(({ sourceQuestionId }) => sourceQuestionId === id) && seed < 100) {
+      pool = build(examQuestions, { seed: ++seed });
+    }
+    const currentIndex = pool.findIndex(({ sourceQuestionId }) => sourceQuestionId === id);
+    assert.notEqual(currentIndex, -1);
+    const revised = pool[currentIndex];
+    const other = pool.find(({ sourceQuestionId }) => sourceQuestionId !== id);
+    const state = {
+      variant, seed, questions: pool,
+      answers: { [id]: revised.correctIndex, [other.sourceQuestionId]: other.correctIndex },
+      flags: [id, other.sourceQuestionId],
+      currentIndex,
+      deadlineAt: variant === "faa_timed" ? now + 120_000 : null,
+    };
+    const older = createActiveExamSession(state, now);
+    delete older.questionRevisions;
+    const restored = restoreActiveExamSession(older, examQuestions, now + 1_000);
+    assert.ok(restored);
+    assert.deepEqual(restored.answers, { [other.sourceQuestionId]: other.correctIndex });
+    assert.deepEqual(restored.revisedAnswerIds, [id]);
+    assert.deepEqual(restored.flags, state.flags);
+    assert.equal(restored.currentIndex, currentIndex);
+    assert.equal(restored.deadlineAt, state.deadlineAt);
+    assert.deepEqual(restored.pool, pool);
+
+    const controller = createExamSubmissionController();
+    controller.update(restored);
+    const unchanged = controller.submit();
+    assert.equal(unchanged.score, 1);
+    assert.equal(unchanged.review[currentIndex].selectedAnswer, null);
+    assert.equal(unchanged.review[currentIndex].correct, false);
+
+    const pending = createActiveExamSession({ ...state, questions: restored.pool, answers: restored.answers, revisedAnswerIds: restored.revisedAnswerIds });
+    const pendingReload = restoreActiveExamSession(JSON.parse(JSON.stringify(pending)), examQuestions, now + 1_001);
+    assert.deepEqual(pendingReload.answers, restored.answers);
+    assert.deepEqual(pendingReload.revisedAnswerIds, [id]);
+
+    const newer = createActiveExamSession({ ...state, questions: restored.pool, revisedAnswerIds: restored.revisedAnswerIds }, now + 1_000);
+    const reloaded = restoreActiveExamSession(JSON.parse(JSON.stringify(newer)), examQuestions, now + 2_000);
+    assert.ok(reloaded);
+    assert.deepEqual(reloaded.answers, state.answers);
+    assert.equal(reloaded.revisedAnswerIds, undefined);
+    const revisedController = createExamSubmissionController();
+    revisedController.update(reloaded);
+    const scored = revisedController.submit();
+    assert.equal(scored.score, 2);
+    assert.equal(scored.review[currentIndex].correct, true);
+    assert.equal(scored.review[currentIndex].selectedAnswer, PROPELLER_REPLACEMENT_ANSWER);
+  }
+});
+
+test("a re-answered legacy timed draft retains the corrected answer on its next restore", () => {
+  const { examQuestions } = loadTypeScriptModule("lib/questions.ts");
+  const { createActiveExamSession, getExamQuestionRevisions, restoreActiveExamSession } =
+    loadTypeScriptModule("lib/exam-session.ts");
+  const id = "exam-maint-1";
+  const revised = examQuestions.find((question) => question.id === id);
+  const pool = [revised, ...examQuestions.filter((question) => question.id !== id).slice(0, 59)];
+  const other = pool[1];
+  const state = {
+    questionIds: pool.map((question) => question.id),
+    answers: { [id]: revised.correctIndex, [other.id]: other.correctIndex },
+    flags: [id],
+    currentIndex: 1,
+    deadlineAt: 2_000_000,
+    remainingSeconds: 90,
+  };
+  const oldDraft = createActiveExamSession(state);
+  const restored = restoreActiveExamSession(oldDraft, examQuestions, 1_000_000);
+  assert.ok(restored);
+  assert.deepEqual(restored.answers, { [other.id]: other.correctIndex });
+  assert.deepEqual(restored.flags, state.flags);
+  assert.equal(restored.currentIndex, state.currentIndex);
+  assert.equal(restored.deadlineAt, state.deadlineAt);
+  assert.equal(restored.variant, "legacy_timed");
+  const questionRevisions = getExamQuestionRevisions(restored.pool);
+  const pending = createActiveExamSession({ ...state, questionRevisions, answers: restored.answers, revisedAnswerIds: restored.revisedAnswerIds });
+  assert.deepEqual(restoreActiveExamSession(pending, examQuestions, 1_000_001).revisedAnswerIds, [id]);
+  const updated = createActiveExamSession({ ...state, questionRevisions, revisedAnswerIds: restored.revisedAnswerIds });
+  const reloaded = restoreActiveExamSession(updated, examQuestions, 1_000_001);
+  assert.ok(reloaded);
+  assert.deepEqual(reloaded.answers, state.answers);
+  assert.equal(reloaded.revisedAnswerIds, undefined);
+});
+
 test("FAA builder returns 60 unique questions at the exact target distribution", () => {
   const { buildFaaTimedExam } = loadTypeScriptModule(
     "lib/assessment-engine.ts",
@@ -160,17 +257,67 @@ test("FAA builder returns 60 unique questions at the exact target distribution",
   assert.deepEqual(counts, targetCounts);
 });
 
+test("timed selection excludes study tips without removing them from drills or saved presentations", () => {
+  const { buildFaaTimedExam, buildPracticeDrill, restorePresentationQuestion } = loadTypeScriptModule("lib/assessment-engine.ts");
+  const { examQuestions } = loadTypeScriptModule("lib/questions.ts");
+  const studyTips = examQuestions.filter(({ faaTimedEligible }) => faaTimedEligible === false);
+  assert.deepEqual(
+    studyTips.map(({ id }) => id),
+    ["m11-q1", "m11-q2", "m11-q3", "m11-q4", "exam-strat-1", "exam-strat-2"],
+  );
+  for (let seed = 1; seed <= 20; seed++) {
+    const activeIds = new Set(buildFaaTimedExam(examQuestions, { seed }).map(({ sourceQuestionId }) => sourceQuestionId));
+    assert.ok(studyTips.every(({ id }) => !activeIds.has(id)));
+  }
+  assert.equal(buildPracticeDrill(studyTips, { seed: 7 }).length, studyTips.length);
+  const oldItem = studyTips.find(({ id }) => id === "exam-strat-2");
+  assert.equal(restorePresentationQuestion(oldItem, {
+    variant: "faa_timed",
+    seed: 7,
+    sourceChoiceIndexes: [0, 1, 2],
+  }).sourceQuestionId, oldItem.id);
+});
+
+test("a historical timed draft retains the revised weighting item even if its old choices omitted Regulations", () => {
+  const { buildFaaTimedExam } = loadTypeScriptModule("lib/assessment-engine.ts");
+  const { createActiveExamSession, restoreActiveExamSession } = loadTypeScriptModule("lib/exam-session.ts");
+  const { examQuestions } = loadTypeScriptModule("lib/questions.ts");
+  const id = "m11-q2";
+  const seed = 107;
+  const now = 1_000_000;
+  const questions = buildFaaTimedExam(examQuestions, { seed });
+  const index = questions.findIndex(({ topic }) => topic === "Operations");
+  questions[index] = {
+    sourceQuestionId: id,
+    topic: "Operations",
+    correctIndex: 1,
+    presentation: { variant: "faa_timed", seed, sourceChoiceIndexes: [0, 2, 3] },
+  };
+  const other = questions.find(({ sourceQuestionId }) => sourceQuestionId !== id);
+  const draft = createActiveExamSession({
+    variant: "faa_timed", seed, questions, flags: [id], currentIndex: index,
+    answers: { [id]: 1, [other.sourceQuestionId]: other.correctIndex },
+    deadlineAt: now + 60_000,
+  }, now);
+  const restored = restoreActiveExamSession(draft, examQuestions, now + 1_000);
+  assert.ok(restored);
+  assert.deepEqual(restored.answers, { [other.sourceQuestionId]: other.correctIndex });
+  assert.deepEqual(restored.revisedAnswerIds, [id]);
+  assert.deepEqual(restored.flags, [id]);
+  assert.equal(restored.pool[index].choices[restored.pool[index].correctIndex], "Regulations");
+});
+
 test("FAA builder fails explicitly when one topic inventory is insufficient", () => {
   const { buildFaaTimedExam } = loadTypeScriptModule(
     "lib/assessment-engine.ts",
   );
   const pool = sufficientPool().filter(
-    (item) => item.topic !== "Weather" || Number(item.id.split("-").at(-1)) < 8,
+    (item) => item.topic !== "Weather" || Number(item.id.split("-").at(-1)) < 2,
   );
 
   assert.throws(
     () => buildFaaTimedExam(pool, { seed: 107 }),
-    /Weather.*requires 9 unique questions.*received 8/i,
+    /Weather.*requires 3 unique questions.*received 2/i,
   );
 });
 

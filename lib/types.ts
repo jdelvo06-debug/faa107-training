@@ -68,6 +68,8 @@ export interface Module {
 
 export interface QuizQuestion {
   id: string;
+  faaTimedEligible?: boolean;
+  contentRevision?: number;
   moduleId?: string;
   topic: TopicArea;
   prompt: string;
@@ -89,6 +91,7 @@ export interface PresentationMetadata {
 
 export interface PresentationQuestion {
   sourceQuestionId: string;
+  contentRevision?: number;
   prompt: string;
   choices: string[];
   correctIndex: number;

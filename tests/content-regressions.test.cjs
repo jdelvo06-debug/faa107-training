@@ -183,14 +183,14 @@ test("all alcohol learner surfaces retain the independent 0.04 prohibition", () 
   assert.doesNotMatch(learnerContent, /BAC (?:number )?does not matter/i);
 });
 
-test("ACS weights have one shared source and no obsolete learner-facing ranges", () => {
-  const { ACS_TOPIC_WEIGHTS } = loadTypeScriptModule("lib/acs-weights");
-  assert.deepEqual(ACS_TOPIC_WEIGHTS, {
-    regulations: "15–25%",
-    airspace: "15–25%",
-    weather: "11–16%",
-    loadingPerformance: "7–11%",
-    operations: "35–45%",
+test("current UAG weights use one source without obsolete learner-facing ranges", () => {
+  const { UAG_TOPIC_WEIGHTS } = loadTypeScriptModule("lib/acs-weights");
+  assert.deepEqual(UAG_TOPIC_WEIGHTS, {
+    regulations: "48%",
+    airspace: "20%",
+    weather: "5%",
+    loadingPerformance: "2%",
+    operations: "25%",
   });
 
   const weightedSurfaces = [
@@ -202,6 +202,10 @@ test("ACS weights have one shared source and no obsolete learner-facing ranges",
   assert.doesNotMatch(weightedSurfaces, /Regulations[^\n\"]{0,30}30-40%/i);
   assert.doesNotMatch(weightedSurfaces, /Airspace[^\n\"]{0,40}25-35%/i);
   assert.doesNotMatch(weightedSurfaces, /Regulations \+ Airspace = 55-75%/i);
+  assert.doesNotMatch(weightedSurfaces, /PrecisionHawk|DroneBase|DJI Flight Simulator|South Carolina|Military mindset|defense contractor UAS/i);
+  assert.match(weightedSurfaces, /Graphical Forecasts for Aviation/);
+  assert.match(weightedSurfaces, /METAR or TAF.*degrees true.*ATIS, ASOS, and AWOS voice broadcasts use magnetic north/);
+  assert.match(weightedSurfaces, /Part 107 prohibits transmitting ADS-B Out/);
 });
 
 test("exam reference guidance acknowledges the FAA testing supplement", () => {

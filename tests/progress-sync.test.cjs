@@ -158,6 +158,7 @@ function harness(overrides = {}) {
   const rpc = overrides.rpc ?? new FakeRpc();
   const owners = [];
   const clearedDrafts = [];
+  const rememberedResets = [];
   let online = overrides.online ?? true;
   let operation = 0;
   const coordinator = createProgressSyncCoordinator({
@@ -172,9 +173,135 @@ function harness(overrides = {}) {
     clearTimeout: timers.clearTimeout.bind(timers),
     setProgressOwner(userId) { owners.push(userId); },
     clearExamDraft(userId, resetEpoch) { clearedDrafts.push({ userId, resetEpoch }); },
+    rememberConfirmedReset(userId, generation, epoch) { rememberedResets.push({ userId, generation, epoch }); },
   });
-  return { coordinator, rpc, storage, timers, owners, clearedDrafts, setOnline(value) { online = value; } };
+  return { coordinator, rpc, storage, timers, owners, clearedDrafts, rememberedResets, setOnline(value) { online = value; } };
 }
+
+test("a confirmed remote reset retries a failed browser cache write without resetting twice", async () => {
+  const h = harness();
+  h.rpc.fetchImpl = async () => ({ status: "ok", row: row({ progress: progressWithSlide("m1-1") }) });
+  await h.coordinator.authChanged({ id: USER_A });
+  const setItem = h.storage.setItem.bind(h.storage);
+  let full = true;
+  h.storage.setItem = (key, value) => {
+    if (full && key === `faa107-progress-v1:${USER_A}`) throw new DOMException("Storage full", "QuotaExceededError");
+    setItem(key, value);
+  };
+  await assert.rejects(h.coordinator.reset(USER_A), { name: "ProgressResetStorageError" });
+  assert.equal(h.rpc.resets.length, 1);
+  assert.deepEqual(h.rememberedResets, [{ userId: USER_A, generation: GEN_B, epoch: "1" }]);
+  assert.deepEqual(h.clearedDrafts, [{ userId: USER_A, resetEpoch: "1" }]);
+  full = false;
+  await h.coordinator.reset(USER_A);
+  assert.equal(h.rpc.resets.length, 1);
+  const { readAuthenticatedCache } = loadTypeScriptModule("lib/progress-cache");
+  assert.equal(readAuthenticatedCache(h.storage, USER_A, NOW).envelope.resetEpoch, "1");
+});
+
+test("a confirmed reset retry preserves newer progress saved in another tab", async () => {
+  const h = harness();
+  const { readAuthenticatedCache, writeAuthenticatedCache } = loadTypeScriptModule("lib/progress-cache");
+  h.rpc.fetchImpl = async () => ({ status: "ok", row: row({ progress: progressWithSlide("m1-1") }) });
+  await h.coordinator.authChanged({ id: USER_A });
+  const setItem = h.storage.setItem.bind(h.storage);
+  h.storage.setItem = () => { throw new DOMException("Storage full", "QuotaExceededError"); };
+  await assert.rejects(h.coordinator.reset(USER_A), { name: "ProgressResetStorageError" });
+  h.storage.setItem = setItem;
+  writeAuthenticatedCache(h.storage, USER_A, {
+    envelopeVersion: 1, progress: progressWithSlide("m1-2"), baseProgress: emptyProgress(),
+    resetGeneration: GEN_B, resetEpoch: "1", revision: "3",
+  }, NOW);
+  await h.coordinator.reset(USER_A);
+  assert.equal(h.rpc.resets.length, 1);
+  const { envelope } = readAuthenticatedCache(h.storage, USER_A, NOW);
+  assert.equal(envelope.revision, "3");
+  assert.deepEqual(envelope.progress.modules["1"].visitedSlideIds, ["m1-2"]);
+});
+
+test("a cache-only retry queued after a refresh cannot issue another reset", async () => {
+  const h = harness();
+  h.rpc.fetchImpl = async () => ({ status: "ok", row: row({ progress: progressWithSlide("m1-1") }) });
+  await h.coordinator.authChanged({ id: USER_A });
+  const setItem = h.storage.setItem.bind(h.storage);
+  h.storage.setItem = () => { throw new DOMException("Storage full", "QuotaExceededError"); };
+  await assert.rejects(h.coordinator.reset(USER_A), { name: "ProgressResetStorageError" });
+  h.storage.setItem = setItem;
+  h.rpc.fetchImpl = async () => ({ status: "ok", row: row({ generation: GEN_B, epoch: "1", revision: "2" }) });
+  const foreground = h.coordinator.flush("foreground");
+  const retry = h.coordinator.reset(USER_A);
+  await Promise.all([foreground, retry]);
+  assert.equal(h.rpc.resets.length, 1);
+});
+
+test("a full unsynced-marker slot does not crash or drop the saved account update", async () => {
+  const h = harness();
+  const { updateAuthenticatedProgress } = loadTypeScriptModule("lib/progress-cache");
+  const states = [];
+  h.coordinator.subscribe((state) => states.push(state));
+  h.rpc.fetchImpl = async () => ({ status: "ok", row: row() });
+  await h.coordinator.authChanged({ id: USER_A });
+  const setItem = h.storage.setItem.bind(h.storage);
+  h.storage.setItem = (key, value) => {
+    if (key.startsWith("faa107-progress-unsynced-v1:")) throw new DOMException("Storage full", "QuotaExceededError");
+    setItem(key, value);
+  };
+  updateAuthenticatedProgress(h.storage, USER_A, progressWithSlide("m1-1"), NOW);
+  assert.doesNotThrow(() => h.coordinator.localWrite());
+  await h.coordinator.flush("debounce");
+  assert.equal(h.rpc.commits.length, 1);
+  assert.deepEqual(h.rpc.commits[0].proposedProgress.modules["1"].visitedSlideIds, ["m1-1"]);
+  assert.equal(states.at(-1).status, "synced");
+});
+
+test("an unavailable browser cache never reports that remote progress was loaded", async () => {
+  const h = harness();
+  const states = [];
+  h.coordinator.subscribe((state) => states.push(state));
+  h.rpc.fetchImpl = async () => ({ status: "ok", row: row({ progress: progressWithSlide("m1-1") }) });
+  h.storage.setItem = () => { throw new DOMException("Storage full", "QuotaExceededError"); };
+  await h.coordinator.authChanged({ id: USER_A });
+  assert.equal(states.at(-1).status, "local-only");
+  assert.match(states.at(-1).message, /browser storage/i);
+  assert.equal(h.rpc.commits.length, 0);
+});
+
+test("a newer Realtime reset invalidates the old scope even when the browser cache write fails", async () => {
+  const h = harness();
+  h.rpc.fetchImpl = async () => ({ status: "ok", row: row({ progress: progressWithSlide("m1-1") }) });
+  await h.coordinator.authChanged({ id: USER_A });
+  const setItem = h.storage.setItem.bind(h.storage);
+  h.storage.setItem = () => { throw new DOMException("Storage full", "QuotaExceededError"); };
+  h.rpc.subscriptions.at(-1).listener(row({ revision: "2", generation: GEN_B, epoch: "1" }));
+  await h.coordinator.flush("visibility");
+  assert.deepEqual(h.rememberedResets, [{ userId: USER_A, generation: GEN_B, epoch: "1" }]);
+  assert.deepEqual(h.clearedDrafts, [{ userId: USER_A, resetEpoch: "1" }]);
+  assert.equal(h.rpc.commits.length, 0);
+  h.storage.setItem = setItem;
+  h.rpc.subscriptions.at(-1).listener(row({ revision: "1", progress: progressWithSlide("m1-2") }));
+  await h.coordinator.flush("visibility");
+  const { readAuthenticatedCache } = loadTypeScriptModule("lib/progress-cache");
+  const { envelope } = readAuthenticatedCache(h.storage, USER_A, NOW);
+  assert.equal(envelope.resetEpoch, "1", "older Realtime events cannot write before the known reset");
+  assert.deepEqual(envelope.progress.modules, {});
+});
+
+test("an in-flight commit cannot overwrite a newer application's browser format", async () => {
+  const h = harness();
+  const { updateAuthenticatedProgress } = loadTypeScriptModule("lib/progress-cache");
+  h.rpc.fetchImpl = async () => ({ status: "ok", row: row() });
+  await h.coordinator.authChanged({ id: USER_A });
+  updateAuthenticatedProgress(h.storage, USER_A, progressWithSlide("m1-1"), NOW);
+  const key = `faa107-progress-v1:${USER_A}`;
+  const future = '{"envelopeVersion":2,"sentinel":"keep"}';
+  h.rpc.commitImpl = async (input) => {
+    h.storage.setItem(key, future);
+    return result("committed", { revision: "1", progress: input.proposedProgress });
+  };
+  h.coordinator.localWrite();
+  await h.coordinator.flush("debounce");
+  assert.equal(h.storage.getItem(key), future);
+});
 
 test("RPC adapter uses owner-only SELECT, approved RPCs, bigint strings, and owner-filtered Realtime", async () => {
   const { createProgressRpcAdapter } = loadTypeScriptModule("lib/progress-rpc");

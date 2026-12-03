@@ -1,4 +1,7 @@
 import type { MetadataRoute } from "next";
+import { courseModuleMetadata as modules } from "@/lib/course-metadata";
+import { getFlashcardsForModule } from "@/lib/flashcards";
+import { getQuestionsForModule } from "@/lib/questions";
 
 const siteUrl = "https://faa107training.org";
 const lastModified = new Date("2026-07-11T00:00:00.000Z");
@@ -10,18 +13,15 @@ const staticRoutes = [
   "/exam",
   "/cram-sheet",
   "/study-plan",
-  "/dashboard",
   "/resources",
   "/about",
   "/privacy",
   "/terms",
-  "/exam/results",
 ];
 
-const moduleRoutes = Array.from({ length: 13 }, (_, index) => `/modules/${index + 1}`);
-const quizRoutes = moduleRoutes.map((route) => `${route}/quiz`);
-const flashcardRoutes = moduleRoutes.map((route) => `${route}/flashcards`);
-const weeklyRoutes = new Set(["/dashboard", "/exam", "/exam/results"]);
+const moduleRoutes = modules.map(({ id }) => `/modules/${id}`);
+const quizRoutes = modules.filter(({ id }) => getQuestionsForModule(id).length > 0).map(({ id }) => `/modules/${id}/quiz`);
+const flashcardRoutes = modules.filter(({ id }) => getFlashcardsForModule(id).length > 0).map(({ id }) => `/modules/${id}/flashcards`);
 
 function priorityFor(route: string) {
   if (route === "/") return 1;
@@ -35,7 +35,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [...staticRoutes, ...moduleRoutes, ...quizRoutes, ...flashcardRoutes].map((route) => ({
     url: `${siteUrl}${route}`,
     lastModified: ["/about", "/privacy", "/terms"].includes(route) ? new Date("2026-10-18T00:00:00.000Z") : lastModified,
-    changeFrequency: weeklyRoutes.has(route) ? "weekly" : "monthly",
+    changeFrequency: route === "/exam" ? "weekly" : "monthly",
     priority: priorityFor(route),
   }));
 }

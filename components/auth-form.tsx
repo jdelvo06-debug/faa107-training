@@ -26,7 +26,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
 
   async function handleEmailAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!ready || requestInFlight.current || confirmationSent) return;
+    if (!supabase || !ready || requestInFlight.current || confirmationSent) return;
     const fields = new FormData(event.currentTarget);
     const email = fields.get("email");
     const password = fields.get("password");
@@ -79,7 +79,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   }
 
   async function handleGoogleSignIn() {
-    if (requestInFlight.current || confirmationSent) return;
+    if (!supabase || !ready || requestInFlight.current || confirmationSent) return;
     requestInFlight.current = true;
     setError(null);
     setSubmitting(true);
@@ -110,7 +110,9 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
             : "Sign in to sync your study progress. Eligible progress from this browser can be added to your account; unfinished exams stay on this device."}
         </p>
 
-        {confirmationSent ? (
+        {!supabase ? (
+          <p role="status">Account access is unavailable on this instance.</p>
+        ) : confirmationSent ? (
           <div className={styles.authStatus} role="status">
             <h2>Check your email</h2>
             <p className={styles.authSuccess}>{message}</p>

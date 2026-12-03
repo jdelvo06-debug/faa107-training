@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import { BookOpen, ExternalLink, FileText } from "lucide-react";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { OFFICIAL_REGULATORY_SOURCES } from "@/lib/regulatory-sources";
 import styles from "@/components/modern-flight-school.module.css";
+
+export const metadata: Metadata = { title: "FAA Part 107 Study Resources" };
 
 const resources = [
   {
@@ -29,7 +32,12 @@ const resources = [
   {
     label: "FAA Small UAS Airman Certification Standards",
     href: OFFICIAL_REGULATORY_SOURCES.uasAcs.url,
-    description: "The current FAA-listed ACS edition and official topic weighting ranges for the UAG knowledge test."
+    description: "The FAA-listed ACS for remote pilot knowledge areas and study references."
+  },
+  {
+    label: "UAG Applicant Information Bulletin",
+    href: OFFICIAL_REGULATORY_SOURCES.uagApplicantBulletin.url,
+    description: "Current test format, scored topic weights, and candidate instructions from the FAA’s testing provider."
   },
   {
     label: "FAA Part 107 Waivers",
@@ -49,7 +57,7 @@ export default function ResourcesPage() {
       <div>
         <h1 className="text-4xl font-bold tracking-normal">Resources</h1>
         <p className="mt-2 max-w-3xl text-muted-foreground">
-          Official FAA links used as source anchors for the curriculum.
+          FAA, federal regulations, and testing provider references used in the course.
         </p>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">

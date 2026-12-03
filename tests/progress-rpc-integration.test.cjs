@@ -246,6 +246,43 @@ function cleanupUsers() {
   psql(`delete from auth.users where id = any(array[${ids.map((id) => `'${id}'::uuid`).join(",")}]);`);
 }
 
+test("the migrated progress validators match every curriculum and assessment ID", () => {
+  const { courseModuleMetadata } = loadTypeScriptModule("lib/course-metadata");
+  const { flashcards } = loadTypeScriptModule("lib/flashcards");
+  const { examQuestions, moduleQuestions } = loadTypeScriptModule("lib/questions");
+  const moduleIds = courseModuleMetadata.map((module) => module.id);
+  const validators = JSON.parse(psql(`
+    select jsonb_object_agg(id, jsonb_build_object(
+      'slides', private.faa107_module_slide_count(id),
+      'quiz', private.faa107_quiz_question_count(id),
+      'cards', to_jsonb(private.faa107_flashcard_ids(id))
+    )) from jsonb_array_elements_text(${jsonb(moduleIds)}) as item(id);
+  `));
+  for (const module of courseModuleMetadata) {
+    const quizCount = moduleQuestions.filter(({ moduleId }) => moduleId === module.id).length;
+    assert.deepEqual(validators[module.id], {
+      slides: module.slideIds.length,
+      quiz: quizCount || null,
+      cards: flashcards.filter(({ moduleId }) => moduleId === module.id).map(({ id }) => id),
+    }, `Module ${module.id} validator differs from the curriculum`);
+    assert.deepEqual(module.slideIds, Array.from({ length: module.slideIds.length }, (_, index) => `m${module.id}-${index + 1}`));
+  }
+  const questionIds = [...new Set([...examQuestions, ...moduleQuestions].map(({ id }) => id))];
+  assert.equal(psql(`
+    select count(*) from jsonb_array_elements_text(${jsonb(questionIds)}) as item(id)
+    where private.faa107_valid_question_id(id) is distinct from true;
+  `), "0", "a published question ID would be rejected by the database");
+  const attempt = {
+    id: "99999999-9999-4999-8999-999999999991",
+    score: 0, total: examQuestions.length, passed: false,
+    flaggedCount: 0, topicScores: {}, completedAt: new Date().toISOString(),
+  };
+  assert.equal(psql(`
+    select private.faa107_normalize_exam_attempt(${jsonb(attempt)}) is not null,
+           private.faa107_normalize_exam_attempt(${jsonb({ ...attempt, total: attempt.total + 1 })}) is null;
+  `), "t|t");
+});
+
 test("local atomic progress RPC integration matrix", async (t) => {
   setupUsers();
   t.after(cleanupUsers);

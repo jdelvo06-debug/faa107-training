@@ -1,15 +1,25 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { QuizEngine } from "@/components/quiz-engine";
 import { Button } from "@/components/ui/button";
 import { courseModuleMetadata as modules, getCourseModuleMetadata } from "@/lib/course-metadata";
 import { getQuestionsForModule } from "@/lib/questions";
 
+type ModuleQuizPageProps = { params: Promise<{ id: string }> };
+
 export function generateStaticParams() {
-  return modules.map((courseModule) => ({ id: courseModule.id }));
+  return modules.filter(({ id }) => getQuestionsForModule(id).length > 0).map(({ id }) => ({ id }));
 }
 
-export default async function ModuleQuizPage({ params }: { params: Promise<{ id: string }> }) {
+export async function generateMetadata({ params }: ModuleQuizPageProps): Promise<Metadata> {
+  const courseModule = getCourseModuleMetadata((await params).id);
+  return courseModule ? {
+    title: `Module ${courseModule.number} Knowledge Check: ${courseModule.title} | FAA Part 107 Training`,
+  } : {};
+}
+
+export default async function ModuleQuizPage({ params }: ModuleQuizPageProps) {
   const { id } = await params;
   const courseModule = getCourseModuleMetadata(id);
   if (!courseModule) {
@@ -17,6 +27,10 @@ export default async function ModuleQuizPage({ params }: { params: Promise<{ id:
   }
 
   const questions = getQuestionsForModule(courseModule.id);
+  if (questions.length === 0) {
+    redirect(`/modules/${courseModule.id}`);
+  }
+
   return (
     <div className="grid gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">

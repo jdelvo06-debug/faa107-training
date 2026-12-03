@@ -4,7 +4,8 @@ Free study platform for the FAA Part 107 remote pilot certification exam (UAG), 
 
 **Production:** [faa107training.org](https://faa107training.org)
 **Production branch:** `codex/faa107-training-platform`
-**Deployed application commit:** `f4493c9`
+
+Use the production Vercel deployment record to confirm the running Git SHA. Commit `f55ca34` reconciled the repository with the earlier production source snapshot.
 
 ## Current Status
 
@@ -14,13 +15,13 @@ Free study platform for the FAA Part 107 remote pilot certification exam (UAG), 
 - Account progress sync is live through `411a2b7`. Migration `20260712000000_account_progress_sync.sql` is applied to Supabase project `qbeioesktbpvdlgzrgsm`.
 - Anonymous learning remains local-only. Signed-in progress is stored in a user-scoped account record, restored across clean browser contexts, isolated between accounts, and removable with the account-wide reset control.
 - Real-browser proof passed for sync, restore, account isolation, and reset. The final live Realtime open-tab propagation retest was inconclusive because the listener had no pre-reset record; treat it as a deferred soak observation, not a verified pass. Correctness remains RPC/refetch based rather than dependent on Realtime delivery.
-- The current production hardening train includes Next.js 15.5.20, report-only browser security headers, FAA content governance, and a split between lightweight course metadata and route-scoped lesson bodies.
+- The source uses Next.js 15.5.29, enforced Content Security Policy in production builds, FAA content governance, and route-scoped lesson bodies.
 
 ## What's Included
 
-- **13 modules** covering the ACS topic areas, with 250+ slides, FAA chart excerpts, citations, exact-slide resume, and reduced-motion support
-- **Module quizzes** with Study Mode and locked-answer Assessment Mode
-- **Practice exam** with a 60-question, 120-minute FAA-like format and a broad untimed Practice Drill drawn from the 180-question bank, including FAA sectional chart questions
+- **13 modules and 118 slides** covering the ACS topic areas, with FAA chart excerpts, citations, exact-slide resume, and reduced-motion support
+- **82 module quiz questions** with Study Mode and locked-answer Assessment Mode
+- **Practice exam** with a 60-question, 120-minute FAA-like format and a broad untimed Practice Drill drawn from the 191-question bank, including FAA sectional chart questions
 - **68 flashcards**, a printable cram sheet, and 7-day/14-day study plans
 - **Dashboard** with exact-slide resume, weak-area links, recent activity, and sync status for signed-in learners
 - **Resumable exams**, final review gate, and detailed answer review
@@ -31,12 +32,12 @@ Free study platform for the FAA Part 107 remote pilot certification exam (UAG), 
 
 | Layer | Technology / behavior |
 |---|---|
-| Web application | Next.js 15.5.20 App Router, React 18, TypeScript 5.9 |
+| Web application | Next.js 15.5.29 App Router, React 18, TypeScript 5.9 |
 | UI | Tailwind CSS, shadcn/ui/Radix UI, Framer Motion, Lucide React |
 | Authentication | Supabase Auth: email/password and Google OAuth |
 | Anonymous progress | Browser local storage only; no anonymous progress row is created remotely |
 | Account progress | Local-first cache plus Supabase PostgreSQL RPCs, RLS, revision/reset-generation controls, and Realtime as a non-authoritative refresh accelerator |
-| Database migration | `supabase/migrations/20260712000000_account_progress_sync.sql` |
+| Database migrations | `supabase/migrations/`, with [recovery procedures](docs/database-health.md#database-recovery) for shared and FAA-only databases |
 | Tests | Node built-in test runner, SQL database tests, and targeted browser verification |
 | Hosting | Vercel production at `faa107training.org` |
 | Content governance | Reviewed FAA/eCFR registry at `lib/regulatory-sources.ts`; process documented in `docs/content-governance.md` |
@@ -47,15 +48,16 @@ Key progress modules live in `lib/progress-storage.ts`, `lib/progress-cache.ts`,
 ## Quick Start
 
 ```bash
-npm install
+npm ci
 npm run dev
-npm test
 npm run lint
 npx tsc --noEmit
 npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Local authentication requires the public Supabase variables documented in [`docs/supabase-auth-configuration.md`](docs/supabase-auth-configuration.md); never add a service-role key to the application.
+Open [http://localhost:3000](http://localhost:3000). The course supports anonymous learning without environment variables. Use the local Supabase public variables from the [account configuration guide](docs/supabase-auth-configuration.md) for account testing.
+
+CI installs from the lockfile, runs lint and TypeScript checks, provisions a disposable PostgreSQL database, runs `npm test` including curriculum compatibility and progress RPCs, builds without provider credentials, and checks dependency advisories. For local database test setup and production release evidence, see the [database operations guide](docs/database-health.md).
 
 ## Content Sources
 

@@ -145,10 +145,25 @@ test("getResumeTarget constructs appropriate labels and URLs", () => {
     flashcards: {},
     examAttempts: [],
     recentActivity: [
+      { id: "act2", label: "Completed quiz", href: "/modules/2/quiz", at: new Date().toISOString() },
+      { id: "act3", label: "Reviewed flashcard", href: "/modules/3/flashcards", at: new Date().toISOString() },
       { id: "act1", label: "Viewed Module 2: Rules", href: "/modules/2", at: new Date().toISOString() },
     ],
   };
   const target2 = getResumeTarget(state2);
   assert.strictEqual(target2.href, "/modules/2");
   assert.match(target2.label, /^Resume Module 2/);
+
+  const targetAfterActivityExpires = getResumeTarget({
+    ...state2,
+    modules: {
+      "2": { ...state2.modules["2"], updatedAt: "2026-10-01T12:00:00Z" },
+      "3": { visitedSlideIds: ["m3-3"], lastSlideId: "m3-3", completed: false, updatedAt: "2026-10-02T12:00:00Z" },
+    },
+    recentActivity: state2.recentActivity.slice(0, 2),
+  });
+  assert.deepEqual(targetAfterActivityExpires, {
+    href: "/modules/3",
+    label: "Resume Module 3, slide 3",
+  });
 });

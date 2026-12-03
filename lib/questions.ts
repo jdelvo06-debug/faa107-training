@@ -1,8 +1,5 @@
 import type { QuizQuestion } from "@/lib/types";
-import {
-  ACS_TOPIC_WEIGHTS,
-  describeAcsRanges,
-} from "@/lib/acs-weights";
+import { UAG_WEIGHTING_QUESTION } from "@/lib/acs-weights";
 import {
   ALCOHOL_DRUG_SUMMARY,
   GOVERNED_FACTS,
@@ -10,6 +7,8 @@ import {
   NIGHT_LIGHTING_REQUIREMENT,
   NIGHT_LIGHTING_SUMMARY,
   NIGHT_TRAINING_REQUIREMENT,
+  PROPELLER_REPLACEMENT_ANSWER,
+  PROPELLER_REPLACEMENT_QUESTION_ID,
   TYPICAL_CLASS_C_CORE,
   TYPICAL_CLASS_C_SHELF,
   VLOS_ABILITY_REQUIREMENT,
@@ -220,6 +219,42 @@ export const moduleQuestions: QuizQuestion[] = [
     choices: ["Yes, as long as the drone is below 400 ft AGL", "No, following the cars would be sustained flight over moving vehicles outside a closed or restricted-access site", "Yes, because the vehicles have roofs"],
     correctIndex: 1,
     explanation: GOVERNED_FACTS.operationsOverPeople.movingVehicleCategories1To3
+  },
+  {
+    id: "m2-q13",
+    moduleId: "2",
+    topic: "Regulations",
+    prompt: "During a Part 107 operation, a local police officer asks the remote pilot to present the remote pilot certificate and identification. What must the pilot do?",
+    choices: ["Present the certificate and identification upon request", "Present only aircraft registration because the officer works for a local agency", "Wait until an FAA inspector arrives"],
+    correctIndex: 0,
+    explanation: `${GOVERNED_FACTS.certificateAndWaivers.inspection} ${GOVERNED_FACTS.certificateAndWaivers.faaInspection}`
+  },
+  {
+    id: "m2-q14",
+    moduleId: "2",
+    topic: "Regulations",
+    prompt: "A remote pilot changed their permanent mailing address 35 days ago and has not notified the FAA. What should they do before flying as remote PIC?",
+    choices: ["Keep flying until the next recurrent training", "Notify the FAA before exercising certificate privileges again", "Apply for a new certificate immediately"],
+    correctIndex: 1,
+    explanation: GOVERNED_FACTS.certificateAndWaivers.addressChange
+  },
+  {
+    id: "m2-q15",
+    moduleId: "2",
+    topic: "Regulations",
+    prompt: "A pilot marks a drone’s registration number inside its enclosed battery compartment. What must change before flight?",
+    choices: ["Move the number to the controller", "Leave it inside as long as the battery cover opens without tools", "Affix the legible identifier to an external surface of the aircraft"],
+    correctIndex: 2,
+    explanation: GOVERNED_FACTS.registration.marking
+  },
+  {
+    id: "m2-q16",
+    moduleId: "2",
+    topic: "Regulations",
+    prompt: "An operator wants to carry another person's property for hire on a flight outside visual line of sight. Can the FAA issue a Part 107 waiver of § 107.31 for that operation?",
+    choices: ["Yes, if the flight is over a sparsely populated area", "No, § 107.205 bars that waiver for paid carriage of another person’s property", "Yes, as long as the aircraft is equipped with Standard Remote ID"],
+    correctIndex: 1,
+    explanation: GOVERNED_FACTS.certificateAndWaivers.waiverLimits
   },
   {
     id: "m3-q1",
@@ -640,6 +675,15 @@ export const moduleQuestions: QuizQuestion[] = [
     explanation: "There is no substitute for rest. Caffeine and other stimulants may temporarily mask symptoms but do not restore decision-making ability or reaction time."
   },
   {
+    id: "m9-q6",
+    moduleId: "9",
+    topic: "Operations",
+    prompt: "A visual observer has trouble seeing a dim aircraft light when looking directly at it at night. Which technique improves detection?",
+    choices: ["Look slightly to one side of the light and scan in short steps", "Stare directly at it until your center vision adapts", "Increase the controller screen’s brightness before looking back up"],
+    correctIndex: 0,
+    explanation: `${GOVERNED_FACTS.nightVision.offCenterViewing} ${GOVERNED_FACTS.nightVision.darkAdaptation}`
+  },
+  {
     id: "m10-q1",
     moduleId: "10",
     topic: "Operations",
@@ -653,9 +697,9 @@ export const moduleQuestions: QuizQuestion[] = [
     moduleId: "10",
     topic: "Operations",
     prompt: "What should you do with a propeller that has a visible chip?",
-    choices: ["Balance it and continue using it", "Replace it — any damage is grounds for replacement", "Fly only at low speed", "Sand down the chip and rebalance"],
+    choices: ["Balance it and continue using it", "Keep the drone grounded and install a verified compatible propeller before flight", "Fly only at low speed", "Sand down the chip and rebalance"],
     correctIndex: 1,
-    explanation: "A damaged propeller should be replaced, not repaired. Even a small chip creates imbalance and stress that can cause catastrophic failure in flight."
+    explanation: `${GOVERNED_FACTS.safeOperation.damagedPropeller} ${GOVERNED_FACTS.safeOperation.propellerCompatibility}`
   },
   {
     id: "m10-q3",
@@ -686,24 +730,28 @@ export const moduleQuestions: QuizQuestion[] = [
   },
   {
     id: "m11-q1",
+    faaTimedEligible: false,
     moduleId: "11",
     topic: "Operations",
     prompt: "What is the passing score on the FAA Part 107 knowledge test?",
     choices: ["60%", "70%", "80%", "85%"],
     correctIndex: 1,
-    explanation: `The passing score is 70%, which means 42 correct answers out of ${GOVERNED_FACTS.acsWeighting.totalQuestions} questions.`
+    explanation: `The passing score is 70%, which means 42 correct answers out of ${GOVERNED_FACTS.acsWeighting.scoredQuestions} scored questions. The ${GOVERNED_FACTS.acsWeighting.validationQuestions} validation questions do not count toward the score.`
   },
   {
-    id: "m11-q2",
+    id: UAG_WEIGHTING_QUESTION.id,
+    faaTimedEligible: false,
     moduleId: "11",
     topic: "Operations",
-    prompt: "Which ACS topic area has the largest percentage range on the Part 107 knowledge test?",
-    choices: ["Weather", "Regulations", "Operations", "Loading & Performance"],
+    contentRevision: 1,
+    prompt: UAG_WEIGHTING_QUESTION.prompt,
+    choices: ["Weather", "Operations", UAG_WEIGHTING_QUESTION.answer, "Loading & Performance"],
     correctIndex: 2,
-    explanation: describeAcsRanges(ACS_TOPIC_WEIGHTS)
+    explanation: UAG_WEIGHTING_QUESTION.explanation
   },
   {
     id: "m11-q3",
+    faaTimedEligible: false,
     moduleId: "11",
     topic: "Operations",
     prompt: "What is the best strategy when you encounter a difficult question on the real exam?",
@@ -713,6 +761,7 @@ export const moduleQuestions: QuizQuestion[] = [
   },
   {
     id: "m11-q4",
+    faaTimedEligible: false,
     moduleId: "11",
     topic: "Operations",
     prompt: "Why is it a waste of time to take the practice exam over and over without studying between attempts?",
@@ -1061,12 +1110,13 @@ export const examQuestions: QuizQuestion[] = [
     explanation: "Running engines and generators produce carbon monoxide. CO causes hypemic hypoxia by binding to hemoglobin. Operate upwind and maintain distance from exhaust sources."
   },
   {
-    id: "exam-maint-1",
+    id: PROPELLER_REPLACEMENT_QUESTION_ID,
+    contentRevision: 1,
     topic: "Operations",
-    prompt: "A drone pilot notices a propeller has a hairline crack near the hub during preflight. The only spare propeller available is a different brand with the same size and pitch rating. What should the pilot do?",
-    choices: ["Use the cracked propeller — it is a hairline crack and will hold", "Use the different-brand propeller as a temporary fix", "Replace with the available propeller of the same size and pitch, then re-test hover stability before the mission", "Cancel the entire job — only exact OEM parts are legal"],
+    prompt: "A remote pilot finds a hairline crack in a propeller during preflight. The only spare matches its diameter and pitch, but compatibility with the drone has not been verified. What should the pilot do?",
+    choices: ["Fly with the cracked propeller at low speed", "Install the spare because matching diameter and pitch establish compatibility", PROPELLER_REPLACEMENT_ANSWER, "Install the spare and use a short hover to determine compatibility"],
     correctIndex: 2,
-    explanation: "A cracked propeller must be replaced — never flown. A same-size, same-pitch propeller from a different brand is acceptable IF a hover check confirms stability. Document the change."
+    explanation: `Section 107.15 requires the remote PIC to check for safe operation before each flight. ${GOVERNED_FACTS.safeOperation.damagedPropeller} ${GOVERNED_FACTS.safeOperation.propellerCompatibility}`
   },
   {
     id: "exam-maint-2",
@@ -1094,6 +1144,7 @@ export const examQuestions: QuizQuestion[] = [
   },
   {
     id: "exam-strat-1",
+    faaTimedEligible: false,
     topic: "Operations",
     prompt: "A pilot scores 72% on a practice exam. The passing score for the real test is 70%. Should the pilot schedule the real exam now?",
     choices: ["Yes — 72% is above the minimum", "No — train to 85%+ on practice exams to build margin for test-day pressure and unfamiliar questions", "Yes — practice scores are always lower than real scores", "No — you need FAA permission to schedule"],
@@ -1102,6 +1153,7 @@ export const examQuestions: QuizQuestion[] = [
   },
   {
     id: "exam-strat-2",
+    faaTimedEligible: false,
     topic: "Operations",
     prompt: "On the Part 107 exam, a question asks 'Which of the following is NOT a requirement for night operations?' What is the first thing you should do?",
     choices: ["Skim for keywords and guess", "Mentally flip the question: 'What ARE the requirements?' Then cross off those that are requirements.", "Skip the question — NOT questions are too hard", "Read the first answer choice and select it if it sounds right"],

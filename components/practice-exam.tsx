@@ -36,6 +36,7 @@ import {
   createExamCompletionOutcome,
   createExamReviewSummary,
   createExamSubmissionController,
+  getExamQuestionRevisions,
   getExamResultMessaging,
   getManualSubmitGuard,
   type ExamCompletionFallback,
@@ -52,7 +53,7 @@ import styles from "./modern-flight-school.module.css";
 
 const FAA_EXAM_SECONDS =
   GOVERNED_FACTS.acsWeighting.testingTimeMinutes * 60;
-const DRILL_QUESTION_COUNT = GOVERNED_FACTS.acsWeighting.totalQuestions;
+const DRILL_QUESTION_COUNT = GOVERNED_FACTS.acsWeighting.scoredQuestions;
 const PRESENTED_CHOICE_COUNT = 3;
 
 function formatTime(seconds: number) {
@@ -95,6 +96,7 @@ function OwnerPracticeExam({ ownerId, questions }: { ownerId: string | null; que
   const [deadlineAt, setDeadlineAt] = useState<number | null>(null);
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, number>>({});
+  const [revisedAnswerIds, setRevisedAnswerIds] = useState<string[]>([]);
   const [flags, setFlags] = useState<string[]>([]);
   const [persistenceWarning, setPersistenceWarning] = useState(false);
   const [completionFallback, setCompletionFallback] = useState<ExamCompletionFallback | null>(null);
@@ -104,6 +106,17 @@ function OwnerPracticeExam({ ownerId, questions }: { ownerId: string | null; que
     () => createExamReviewSummary(pool, answers, flags),
     [answers, flags, pool],
   );
+  const revisedQuestionNumbers = pool.flatMap((item, questionIndex) =>
+    revisedAnswerIds.includes(item.sourceQuestionId) && answers[item.sourceQuestionId] === undefined
+      ? [questionIndex + 1]
+      : [],
+  );
+  const updatedQuestionNotice = revisedQuestionNumbers.length > 0 ? (
+    <p role="status" className="rounded-md border border-amber-300/30 bg-amber-300/10 px-3 py-2 text-sm text-amber-100">
+      {revisedQuestionNumbers.length === 1 ? "Question" : "Questions"} {revisedQuestionNumbers.join(", ")}
+      {" changed since you answered. Please answer again before submitting."}
+    </p>
+  ) : null;
 
   submissionController.update({ variant: variant ?? undefined, pool, answers, flags });
 
@@ -119,6 +132,7 @@ function OwnerPracticeExam({ ownerId, questions }: { ownerId: string | null; que
       setSeed(restored.seed);
       setPool(restoredPool);
       setAnswers(restored.answers);
+      setRevisedAnswerIds(restored.revisedAnswerIds ?? []);
       setFlags(restored.flags);
       setIndex(restored.currentIndex);
       setSecondsLeft(restored.secondsLeft);
@@ -161,6 +175,8 @@ function OwnerPracticeExam({ ownerId, questions }: { ownerId: string | null; que
     const session = variant === "legacy_timed"
       ? createActiveExamSession({
           questionIds: pool.map((item) => item.sourceQuestionId),
+          questionRevisions: getExamQuestionRevisions(pool),
+          revisedAnswerIds,
           answers,
           flags,
           currentIndex: index,
@@ -171,6 +187,7 @@ function OwnerPracticeExam({ ownerId, questions }: { ownerId: string | null; que
           variant,
           seed,
           questions: pool,
+          revisedAnswerIds,
           answers,
           flags,
           currentIndex: index,
@@ -179,7 +196,7 @@ function OwnerPracticeExam({ ownerId, questions }: { ownerId: string | null; que
     const result = saveActiveExamSession(session, draft);
     if (result === "stale") discardDraft();
     else setPersistenceWarning(result === "unavailable");
-  }, [answers, deadlineAt, discardDraft, draft, flags, index, memoryOnly, pool, ready, secondsLeft, seed, started, variant]);
+  }, [answers, deadlineAt, discardDraft, draft, flags, index, memoryOnly, pool, ready, revisedAnswerIds, secondsLeft, seed, started, variant]);
 
   const submitExam = useCallback(() => {
     if (!draft) return;
@@ -253,6 +270,7 @@ function OwnerPracticeExam({ ownerId, questions }: { ownerId: string | null; que
     setSeed(nextSeed);
     setPool(nextPool);
     setAnswers({});
+    setRevisedAnswerIds([]);
     setFlags([]);
     setIndex(0);
     setSecondsLeft(nextVariant === "faa_timed" ? FAA_EXAM_SECONDS : null);
@@ -336,10 +354,10 @@ function OwnerPracticeExam({ ownerId, questions }: { ownerId: string | null; que
             <Plane className="h-8 w-8 text-amber-300" />
             <h2 className="mt-4 text-2xl font-bold text-white">FAA-like Timed Exam</h2>
             <p className="mt-2 text-sm leading-6 text-slate-300">
-              This timed simulation has {GOVERNED_FACTS.acsWeighting.totalQuestions} questions in {GOVERNED_FACTS.acsWeighting.testingTimeMinutes} minutes, with ACS-aligned topic coverage and {PRESENTED_CHOICE_COUNT} choices per question. You can flag and change answers until you submit or time runs out.
+              This timed simulation has {GOVERNED_FACTS.acsWeighting.scoredQuestions} scored practice questions in {GOVERNED_FACTS.acsWeighting.testingTimeMinutes} minutes, with the current UAG topic mix and {PRESENTED_CHOICE_COUNT} choices per question. You can flag and change answers until you submit or time runs out.
             </p>
             <div className="mt-4 flex flex-wrap gap-2 text-xs">
-              <Badge variant="amber">{GOVERNED_FACTS.acsWeighting.totalQuestions} questions</Badge>
+              <Badge variant="amber">{GOVERNED_FACTS.acsWeighting.scoredQuestions} questions</Badge>
               <Badge variant="amber">{GOVERNED_FACTS.acsWeighting.testingTimeMinutes} minutes</Badge>
               <Badge variant="amber">{PRESENTED_CHOICE_COUNT} choices</Badge>
             </div>
@@ -380,6 +398,7 @@ function OwnerPracticeExam({ ownerId, questions }: { ownerId: string | null; que
               ) : null}
             </div>
             <h1 className={styles.examReviewTitle}>Review your answers</h1>
+            {updatedQuestionNotice}
           </CardHeader>
           <CardContent className="grid gap-5">
             <div className={styles.examReviewSummary}>
@@ -447,6 +466,7 @@ function OwnerPracticeExam({ ownerId, questions }: { ownerId: string | null; que
           </div>
         </div>
         <Progress value={Math.round((reviewSummary.answered / pool.length) * 100)} className="bg-white/10" aria-label={`${reviewSummary.answered} of ${pool.length} answered`} />
+        {updatedQuestionNotice}
         {persistenceWarning ? (
           <p role="status" className="rounded-md border border-amber-300/30 bg-amber-300/10 px-3 py-2 text-sm text-amber-100">
             Exam progress will not survive a refresh in this browser.

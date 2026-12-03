@@ -1,6 +1,7 @@
 export const APPROVED_REGULATORY_SOURCE_HOSTS = [
   "faa.gov",
   "ecfr.gov",
+  "media.psiexams.com",
 ] as const;
 
 export const REQUIRED_REGULATORY_TOPICS = [
@@ -9,12 +10,15 @@ export const REQUIRED_REGULATORY_TOPICS = [
   "loading-performance",
   "preflight-and-payload",
   "airport-radio-and-traffic",
+  "condition-for-safe-operation",
   "registration",
+  "certificate-and-waiver-duties",
   "alcohol-drug-restrictions",
   "recurrent-training-certificate-terminology",
   "operations-over-people",
   "remote-id",
   "airspace-weather-minimums",
+  "night-operations-and-vision",
   "faa-acs-weighting",
 ] as const;
 
@@ -23,7 +27,7 @@ export type RegulatoryTopic = (typeof REQUIRED_REGULATORY_TOPICS)[number];
 export interface RegulatorySource {
   id: string;
   title: string;
-  authority: "eCFR" | "FAA";
+  authority: "eCFR" | "FAA" | "FAA testing provider";
   url: string;
   sourceEditionOrEffectiveDate: string;
 }
@@ -51,7 +55,7 @@ export interface RegulatorySourceRecord {
 }
 
 const ECFR_TITLE_14_EDITION =
-  "eCFR Title 14 current through 2026-07-10; Title 14 last amended 2026-07-06";
+  "eCFR Title 14 current through 2026-12-01; Title 14 last amended 2026-11-23";
 const REVIEWED_OPERATING_LIMITS_EDITION =
   "eCFR Title 14 current through 2026-11-30; Title 14 last amended 2026-11-23";
 
@@ -83,6 +87,20 @@ export const OFFICIAL_REGULATORY_SOURCES = {
     authority: "eCFR",
     url: "https://www.ecfr.gov/current/title-14/section-107.43",
     sourceEditionOrEffectiveDate: "Current eCFR text checked 2026-12-03",
+  },
+  conditionForSafeOperation: {
+    id: "ecfr-14-cfr-107-15-condition-for-safe-operation",
+    title: "14 CFR § 107.15 — Condition for safe operation",
+    authority: "eCFR",
+    url: "https://www.ecfr.gov/current/title-14/section-107.15",
+    sourceEditionOrEffectiveDate: "Current eCFR text checked 2026-12-03",
+  },
+  faaMaintenanceGuidance: {
+    id: "faa-ac-107-2a-maintenance-and-inspection",
+    title: "FAA AC 107-2A, Chapter 7 — Maintenance and inspection",
+    authority: "FAA",
+    url: "https://www.faa.gov/documentlibrary/media/advisory_circular/ac_107-2a.pdf#page=41",
+    sourceEditionOrEffectiveDate: "AC 107-2A, February 2021, §§ 7.2.3 and 7.3; checked 2026-12-03",
   },
   aviationStationLicense: {
     id: "ecfr-47-cfr-87-18-aviation-station-license",
@@ -168,12 +186,40 @@ export const OFFICIAL_REGULATORY_SOURCES = {
     url: "https://www.faa.gov/sites/faa.gov/files/uas/resources/policy_library/remote_pilot_study_guide.pdf#page=37",
     sourceEditionOrEffectiveDate: "FAA-G-8082-22, August 2016, Chapter 4",
   },
+  certificateInspection: {
+    id: "ecfr-14-cfr-107-7-inspection",
+    title: "14 CFR § 107.7 — Inspection, testing, and demonstration of compliance",
+    authority: "eCFR",
+    url: "https://www.ecfr.gov/current/title-14/section-107.7",
+    sourceEditionOrEffectiveDate: "Current eCFR text checked 2026-12-03",
+  },
+  certificateAddressChange: {
+    id: "ecfr-14-cfr-107-77-address-change",
+    title: "14 CFR § 107.77 — Change of name or address",
+    authority: "eCFR",
+    url: "https://www.ecfr.gov/current/title-14/section-107.77",
+    sourceEditionOrEffectiveDate: "Current eCFR text checked 2026-12-03",
+  },
+  registrationMarking: {
+    id: "ecfr-14-cfr-48-205-registration-marking",
+    title: "14 CFR § 48.205 — Display and location of unique identifier",
+    authority: "eCFR",
+    url: "https://www.ecfr.gov/current/title-14/section-48.205",
+    sourceEditionOrEffectiveDate: "External marking requirement effective 2019-02-25; checked 2026-12-03",
+  },
+  waiverPolicy: {
+    id: "ecfr-14-cfr-107-200-waiver-policy",
+    title: "14 CFR § 107.200 — Waiver policy and requirements",
+    authority: "eCFR",
+    url: "https://www.ecfr.gov/current/title-14/section-107.200",
+    sourceEditionOrEffectiveDate: "Current eCFR text checked 2026-12-03",
+  },
   registration: {
     id: "faa-drone-registration-requirements",
     title: "FAA — Register Your Drone",
     authority: "FAA",
     url: "https://www.faa.gov/uas/getting_started/register_drone",
-    sourceEditionOrEffectiveDate: "FAA page last updated 2024-03-18",
+    sourceEditionOrEffectiveDate: "FAA registration requirements and fees checked 2026-12-03",
   },
   part107AlcoholDrugIncorporation: {
     id: "ecfr-14-cfr-107-27-alcohol-drugs",
@@ -359,6 +405,34 @@ export const OFFICIAL_REGULATORY_SOURCES = {
     url: "https://www.faa.gov/uas/getting_started/remote_id",
     sourceEditionOrEffectiveDate: "FAA page last updated 2025-03-19",
   },
+  nightOperations: {
+    id: "ecfr-14-cfr-107-29-night-operations",
+    title: "14 CFR § 107.29 — Operation at night",
+    authority: "eCFR",
+    url: "https://www.ecfr.gov/current/title-14/section-107.29",
+    sourceEditionOrEffectiveDate: ECFR_TITLE_14_EDITION,
+  },
+  nightVisionGuidance: {
+    id: "faa-phak-17-aeromedical-factors",
+    title: "FAA PHAK Chapter 17 — Aeromedical factors",
+    authority: "FAA",
+    url: "https://www.faa.gov/regulationspolicies/handbooksmanuals/aviation/phak/chapter-17-aeromedical-factors",
+    sourceEditionOrEffectiveDate: "FAA-H-8083-25C, Chapter 17; checked 2026-12-03",
+  },
+  aimClassC: {
+    id: "faa-aim-3-2-4-class-c-airspace",
+    title: "FAA AIM 3-2-4 — Class C airspace",
+    authority: "FAA",
+    url: "https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap3_section_2.html",
+    sourceEditionOrEffectiveDate: "Current AIM checked 2026-12-03",
+  },
+  aimMilitaryRoutes: {
+    id: "faa-aim-3-5-2-military-training-routes",
+    title: "FAA AIM 3-5-2 — Military training routes",
+    authority: "FAA",
+    url: "https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap3_section_5.html",
+    sourceEditionOrEffectiveDate: "Current AIM checked 2026-12-03",
+  },
   controlledAirspace: {
     id: "ecfr-14-cfr-107-41-controlled-airspace",
     title: "14 CFR § 107.41 — Operation in certain airspace",
@@ -367,12 +441,11 @@ export const OFFICIAL_REGULATORY_SOURCES = {
     sourceEditionOrEffectiveDate: ECFR_TITLE_14_EDITION,
   },
   classEAirspaceDesignations: {
-    id: "faa-order-jo-7210-3ee-class-e-designations",
-    title: "FAA Order JO 7210.3EE, Chapter 19 § 6 — Class E airspace",
+    id: "faa-order-jo-7400-2-class-e-designations",
+    title: "FAA Order 7400.2, Chapter 14 § 1 — Designation of airspace classes",
     authority: "FAA",
-    url: "https://www.faa.gov/air_traffic/publications/atpubs/foa_html/chap19_section_6.html",
-    sourceEditionOrEffectiveDate:
-      "FAA Order JO 7210.3EE, Change 3, effective 2026-07-09",
+    url: "https://www.faa.gov/air_traffic/publications/atpubs/pham_html/chap14_section_1.html",
+    sourceEditionOrEffectiveDate: "Current FAA order checked 2026-12-03",
   },
   chartUsersGuideIndex: {
     id: "faa-aeronautical-chart-users-guide-index",
@@ -395,6 +468,27 @@ export const OFFICIAL_REGULATORY_SOURCES = {
     authority: "FAA",
     url: "https://www.faa.gov/training_testing/testing/acs",
     sourceEditionOrEffectiveDate: "FAA index last updated 2025-11-19",
+  },
+  uagApplicantBulletin: {
+    id: "psi-uag-applicant-information-bulletin-2025-09-29",
+    title: "PSI — UAG Applicant Information Bulletin, page 4",
+    authority: "FAA testing provider",
+    url: "https://media.psiexams.com/faa/UAG_Information_Bulletin.pdf#page=4",
+    sourceEditionOrEffectiveDate: "Effective 2025-09-29; checked 2026-12-03",
+  },
+  faaUagBlueprintAdvisory: {
+    id: "faa-atca-2025-08-uag-test-blueprint",
+    title: "FAA — August 2025 Airman Testing Community Advisory, page 3",
+    authority: "FAA",
+    url: "https://www.faa.gov/training_testing/testing/community_advisory_August_2025.pdf#page=3",
+    sourceEditionOrEffectiveDate: "August 2025; UAG blueprint effective 2025-09-29",
+  },
+  faaUagFiguresAdvisory: {
+    id: "faa-atca-2026-11-uag-test-figures",
+    title: "FAA — November 2026 Airman Testing Community Advisory, page 6",
+    authority: "FAA",
+    url: "https://www.faa.gov/training_testing/testing/November_2026_Special_Edition_ATCA.pdf#page=6",
+    sourceEditionOrEffectiveDate: "November 2026; new UAG figures effective 2026-10-26",
   },
   uasAcs: {
     id: "faa-s-acs-10b-small-uas",
@@ -430,7 +524,7 @@ export const GOVERNED_FACTS = {
     controlLinks: "Before takeoff, verify that every control link between the ground control station and the aircraft works properly.",
     availablePower: "For a powered aircraft, confirm the system has enough available power for the entire planned operating time.",
     securePayload: "Confirm that everything the aircraft carries or has attached is secure and leaves its flight characteristics and controllability unimpaired.",
-    hazardousMaterial: "Part 107 prohibits carrying hazardous material as defined by 49 CFR § 171.8 unless the FAA has granted applicable relief.",
+    hazardousMaterial: "Part 107 prohibits carrying hazardous material as defined by 49 CFR § 171.8. Section 107.36 is outside the § 107.205 waiver list. A separate FAA exemption may apply to eligible operations.",
     agriculturalDispensing: "Civil drone dispensing covered by § 137.3 generally requires a Part 137 agricultural aircraft operator certificate and any applicable FAA exemptions and authorizations.",
   },
   airportRadioAndTraffic: {
@@ -438,11 +532,33 @@ export const GOVERNED_FACTS = {
     transmission: "Routine ground transmissions on aviation VHF require applicable FCC station authority. A Part 107 certificate or FAA airspace authorization alone does not provide that authority.",
     trafficAvoidance: "Yield to other aircraft and stay well clear of approach and departure paths. Avoid interfering with operations or traffic patterns at airports, heliports, and seaplane bases, even in Class G.",
   },
+  safeOperation: {
+    damagedPropeller: "Keep the drone grounded until a compatible replacement is verified and installed and the preflight check confirms the aircraft is safe to fly.",
+    propellerCompatibility: "Use the aircraft manufacturer’s maintenance instructions when available. Matching diameter and pitch or passing a hover check alone does not establish compatibility.",
+  },
   registration: {
     requiredForPart107: true,
     validityYears: 3,
     registrationIsPerAircraft: true,
+    marking: "Display the registration identifier legibly on an external surface of the aircraft and affix it so it stays in place throughout each operation. A mark inside an enclosed battery compartment does not meet § 48.205.",
     recreationalWeightExceptionAppliesToPart107: false,
+  },
+  certificateAndWaivers: {
+    inspection: "Carry your remote pilot certificate and identification within reach when exercising certificate privileges. Present them on request to the FAA Administrator, an authorized NTSB or TSA representative, or any federal, state, or local law enforcement officer.",
+    faaInspection: "Make required documents, records, or reports available to the FAA on request. The owner, operator, and flight crew must allow the FAA to test or inspect the small UAS and applicable crew to verify compliance.",
+    addressChange: "If your permanent mailing address changes, notify the FAA within 30 days to keep exercising certificate privileges. After 30 days you may not exercise those privileges until you notify the FAA.",
+    waiverPolicy: "A waiver request must describe the proposed operation and justify how it can be conducted safely. If approved, follow the exact deviations, conditions, and limitations listed in the waiver.",
+    waiverLimits: "Only provisions listed in § 107.205 qualify for a Part 107 waiver. The FAA cannot waive § 107.25 or § 107.31 to allow carriage of another person's property for compensation or hire. The hazardous-material prohibition (§ 107.36) and night knowledge requirement (§ 107.29(a)(1)) are outside the waiver list.",
+  },
+  nightOperations: {
+    knowledgeRequirement: "For night operations, the remote PIC must have completed an applicable initial knowledge test or training under § 107.65 after April 6, 2021.",
+    lightingRequirement: "Lighted anti-collision lighting visible for at least 3 statute miles, with a flash rate sufficient to avoid a collision",
+    lightingUse: "The same lighting rule applies during civil twilight. The remote PIC may reduce the intensity for safety but may not turn the lights off.",
+    twilightPeriod: "Outside Alaska, the civil twilight lighting rule applies for the 30 minutes before official sunrise and the 30 minutes after official sunset. In Alaska, use the Air Almanac definition.",
+  },
+  nightVision: {
+    darkAdaptation: "Cones detect detail and color in brighter conditions and adapt faster than rods. Rods are more sensitive in dim light and take about 30 minutes to fully adapt. A bright phone, controller screen, or headlight can quickly degrade that adaptation.",
+    offCenterViewing: "The center of your vision relies on cones, creating a night blind spot for dim objects. Use short, overlapping scans and look slightly off-center to detect a dim aircraft with your peripheral vision.",
   },
   alcoholDrugRestrictions: {
     lookbackHours: 8,
@@ -496,6 +612,11 @@ export const GOVERNED_FACTS = {
     minimumVisibilitySm: 3,
     cloudClearanceBelowFeet: 500,
     cloudClearanceHorizontalFeet: 2_000,
+    classCCore: "5 NM radius, surface to 4,000 ft above airport elevation",
+    classCShelf: "10 NM radius, typically 1,200 to 4,000 ft above airport elevation",
+    militaryRouteNumbers: "Four digits mean no segment above 1,500 ft AGL. Three digits mean at least one segment above 1,500 ft AGL.",
+    openCircleAirport: "Public-use airport with a soft-surfaced runway or a hard-surfaced runway shorter than 1,500 ft",
+    maximumElevationFigure: "A sectional’s MEF is the highest known terrain or obstacle in a quadrangle with charting allowances, shown in hundreds of feet MSL. The FAA normally adds 100 ft for source error. In the terrain-based calculation it adds 200 ft for uncharted obstacles, then rounds up to the next 100 ft.",
     chartSymbols: {
       solidBlue: "Class B airspace",
       solidMagenta: "Class C airspace",
@@ -506,20 +627,25 @@ export const GOVERNED_FACTS = {
     },
   },
   acsWeighting: {
-    edition: "FAA-S-ACS-10B",
-    effectiveDate: "2021-04-06",
-    totalQuestions: 60,
+    edition: "PSI UAG Applicant Information Bulletin",
+    effectiveDate: "2025-09-29",
+    scoredQuestions: 60,
+    validationQuestions: 5,
     testingTimeMinutes: 120,
     minimumKnowledgeTestAge: 14,
-    ranges: {
-      regulations: { minPercent: 15, maxPercent: 25 },
-      airspace: { minPercent: 15, maxPercent: 25 },
-      weather: { minPercent: 11, maxPercent: 16 },
-      loadingPerformance: { minPercent: 7, maxPercent: 11 },
-      operations: { minPercent: 35, maxPercent: 45 },
+    percentages: {
+      regulations: 48,
+      airspace: 20,
+      weather: 5,
+      loadingPerformance: 2,
+      operations: 25,
     },
   },
 } as const;
+
+export const PROPELLER_REPLACEMENT_QUESTION_ID = "exam-maint-1";
+export const PROPELLER_REPLACEMENT_ANSWER =
+  "Keep the drone grounded until a compatible replacement is verified and installed and preflight checks are complete";
 
 export const SMALL_UAS_WEIGHT_SUMMARY =
   "Less than 55 lb on takeoff, including everything on board or otherwise attached";
@@ -534,20 +660,18 @@ const { safetyEventReportDays, propertyDamageThresholdExclusiveDollars } = GOVER
 export const SAFETY_EVENT_REPORTING_SUMMARY =
   `Report within ${safetyEventReportDays} calendar days after serious injury, any loss of consciousness, or qualifying damage to property other than the small unmanned aircraft. Property damage is exempt when repair costs (materials and labor) are $${propertyDamageThresholdExclusiveDollars} or less, or when the fair market value is $${propertyDamageThresholdExclusiveDollars} or less in the event of total loss.`;
 
-// FAA AIM 3-2-4 and 3-5-2. Actual Class C configurations vary by airport.
-export const TYPICAL_CLASS_C_CORE = "5 NM radius, surface to 4,000 ft above airport elevation";
-export const TYPICAL_CLASS_C_SHELF = "10 NM radius, typically 1,200 to 4,000 ft above airport elevation";
-export const MTR_NUMBERING_SUMMARY =
-  "Four digits mean no segment above 1,500 ft AGL. Three digits mean at least one segment above 1,500 ft AGL.";
-
-// FAA Chart Users' Guide, sectional and terminal chart legend.
-export const OPEN_CIRCLE_AIRPORT_SYMBOL =
-  "Public-use airport with a soft-surfaced runway or a hard-surfaced runway shorter than 1,500 ft";
+export const TYPICAL_CLASS_C_CORE = GOVERNED_FACTS.airspaceWeather.classCCore;
+export const TYPICAL_CLASS_C_SHELF = GOVERNED_FACTS.airspaceWeather.classCShelf;
+export const MTR_NUMBERING_SUMMARY = GOVERNED_FACTS.airspaceWeather.militaryRouteNumbers;
+export const OPEN_CIRCLE_AIRPORT_SYMBOL = GOVERNED_FACTS.airspaceWeather.openCircleAirport;
+export const MAXIMUM_ELEVATION_FIGURE_SUMMARY = GOVERNED_FACTS.airspaceWeather.maximumElevationFigure;
 
 export const VLOS_ABILITY_REQUIREMENT =
   "The remote PIC, person at the controls, and any visual observer must all be able to see the aircraft throughout flight with unaided vision except for corrective lenses.";
 export const VLOS_WHO_MAINTAINS_IT =
   "Throughout flight, the remote PIC and person at the controls, or a visual observer, must exercise that ability.";
+
+export const UAG_QUESTION_COUNT_SUMMARY = `${GOVERNED_FACTS.acsWeighting.scoredQuestions} scored multiple-choice questions plus ${GOVERNED_FACTS.acsWeighting.validationQuestions} unscored validation questions`;
 
 export const UAG_AGE_SUMMARY = `The minimum age is ${GOVERNED_FACTS.acsWeighting.minimumKnowledgeTestAge} for the UAG knowledge test and ${GOVERNED_FACTS.recency.minimumCertificateAge} for Remote Pilot Certificate eligibility.`;
 export const REMOTE_PILOT_RECENCY_SUMMARY = `The Remote Pilot Certificate does not expire. To act as remote PIC, you must have a qualifying initial knowledge test, initial training, or recurrent training within the previous ${GOVERNED_FACTS.recency.periodCalendarMonths} calendar months under § 107.65.`;
@@ -555,12 +679,10 @@ export const REMOTE_PILOT_RECURRENT_COURSES = `The FAA offers two free online co
 export const UAG_RETEST_SUMMARY = `Wait at least ${GOVERNED_FACTS.recency.retestWaitCalendarDays} calendar days after failing before reapplying. Present the failed Airman Knowledge Test Report to the testing center before retesting. The FAA does not require an instructor endorsement.`;
 export const UAG_PASSING_REPORT_SUMMARY = `A passing UAG test report is valid for ${GOVERNED_FACTS.recency.passingReportValidityCalendarMonths} calendar months for the certificate application.`;
 
-export const NIGHT_TRAINING_REQUIREMENT =
-  "For night operations, the remote PIC must have completed an applicable initial knowledge test or training under § 107.65 after April 6, 2021.";
-export const NIGHT_LIGHTING_REQUIREMENT =
-  "Lighted anti-collision lighting visible for at least 3 statute miles, with a flash rate sufficient to avoid a collision";
+export const NIGHT_TRAINING_REQUIREMENT = GOVERNED_FACTS.nightOperations.knowledgeRequirement;
+export const NIGHT_LIGHTING_REQUIREMENT = GOVERNED_FACTS.nightOperations.lightingRequirement;
 export const NIGHT_LIGHTING_SUMMARY =
-  `${NIGHT_LIGHTING_REQUIREMENT}. The same lighting rule applies during civil twilight. The remote PIC may reduce the intensity for safety but may not turn the lights off.`;
+  `${NIGHT_LIGHTING_REQUIREMENT}. ${GOVERNED_FACTS.nightOperations.lightingUse} ${GOVERNED_FACTS.nightOperations.twilightPeriod}`;
 
 export const ALCOHOL_DRUG_SUMMARY =
   "No alcohol within 8 hours before flight. No operation while under the influence, while using a drug that affects faculties contrary to safety, or with an alcohol concentration of 0.04 or greater in blood or breath.";
@@ -616,8 +738,6 @@ export function describeCloudCeilingLimit(cloudBaseAglFeet: number) {
 
 const CONTENT_OWNER_ROLE = "FAA 107 course content maintainer";
 const INDEPENDENT_REVIEWER_ROLE = "Independent FAA regulatory content reviewer";
-const LAST_REVIEWED = "2026-07-14";
-
 export const REGULATORY_SOURCE_REGISTRY: readonly RegulatorySourceRecord[] = [
   {
     id: "part-107-operating-limitations",
@@ -758,11 +878,31 @@ export const REGULATORY_SOURCE_REGISTRY: readonly RegulatorySourceRecord[] = [
     ],
   },
   {
+    id: "part-107-condition-for-safe-operation",
+    topic: "condition-for-safe-operation",
+    ownerRole: CONTENT_OWNER_ROLE,
+    reviewerRole: INDEPENDENT_REVIEWER_ROLE,
+    lastReviewed: "2026-12-03",
+    reviewTrigger: {
+      cadence: "Quarterly and before each curriculum release",
+      events: ["Changes to § 107.15 or FAA small UAS maintenance and inspection guidance"],
+    },
+    sources: [OFFICIAL_REGULATORY_SOURCES.conditionForSafeOperation, OFFICIAL_REGULATORY_SOURCES.faaMaintenanceGuidance],
+    factKeys: ["safeOperation.damagedPropeller", "safeOperation.propellerCompatibility"],
+    consumerSurfaces: [
+      { path: "lib/course-data.ts", notes: "Module 10 inspection and replacement guidance" },
+      { path: "lib/questions.ts", notes: "Damaged-propeller quiz and exam answers" },
+      { path: "lib/flashcards.ts", notes: "Damaged-propeller flashcard" },
+      { path: "lib/cram-sheet-data.ts", notes: "Printable preflight review" },
+      { path: "app/exam/results/page.tsx", notes: "Correction on older completed propeller reviews" },
+    ],
+  },
+  {
     id: "part-107-registration",
     topic: "registration",
     ownerRole: CONTENT_OWNER_ROLE,
     reviewerRole: INDEPENDENT_REVIEWER_ROLE,
-    lastReviewed: LAST_REVIEWED,
+    lastReviewed: "2026-12-03",
     reviewTrigger: {
       cadence: "Quarterly and before each curriculum release",
       events: [
@@ -770,9 +910,10 @@ export const REGULATORY_SOURCE_REGISTRY: readonly RegulatorySourceRecord[] = [
         "Any amendment to registration rules applicable to Part 107 aircraft",
       ],
     },
-    sources: [OFFICIAL_REGULATORY_SOURCES.registration],
+    sources: [OFFICIAL_REGULATORY_SOURCES.registration, OFFICIAL_REGULATORY_SOURCES.registrationMarking],
     factKeys: [
       "registration.requiredForPart107",
+      "registration.marking",
       "registration.validityYears",
       "registration.registrationIsPerAircraft",
       "registration.recreationalWeightExceptionAppliesToPart107",
@@ -785,11 +926,40 @@ export const REGULATORY_SOURCE_REGISTRY: readonly RegulatorySourceRecord[] = [
     ],
   },
   {
+    id: "part-107-certificate-and-waiver-duties",
+    topic: "certificate-and-waiver-duties",
+    ownerRole: CONTENT_OWNER_ROLE,
+    reviewerRole: INDEPENDENT_REVIEWER_ROLE,
+    lastReviewed: "2026-12-03",
+    reviewTrigger: {
+      cadence: "Quarterly and before each curriculum release",
+      events: ["Amendments to §§ 107.7, 107.77, 107.200, or 107.205"],
+    },
+    sources: [
+      OFFICIAL_REGULATORY_SOURCES.certificateInspection,
+      OFFICIAL_REGULATORY_SOURCES.certificateAddressChange,
+      OFFICIAL_REGULATORY_SOURCES.waiverPolicy,
+      OFFICIAL_REGULATORY_SOURCES.waiverEligibility,
+    ],
+    factKeys: [
+      "certificateAndWaivers.inspection",
+      "certificateAndWaivers.faaInspection",
+      "certificateAndWaivers.addressChange",
+      "certificateAndWaivers.waiverPolicy",
+      "certificateAndWaivers.waiverLimits",
+    ],
+    consumerSurfaces: [
+      { path: "lib/course-data.ts", notes: "Module 2 certification and waivers instruction" },
+      { path: "lib/questions.ts", notes: "Certificate, address change, and waiver scenario questions" },
+      { path: "lib/cram-sheet-data.ts", notes: "Certificate and waiver rule summaries" },
+    ],
+  },
+  {
     id: "part-107-alcohol-drug-restrictions",
     topic: "alcohol-drug-restrictions",
     ownerRole: CONTENT_OWNER_ROLE,
     reviewerRole: INDEPENDENT_REVIEWER_ROLE,
-    lastReviewed: LAST_REVIEWED,
+    lastReviewed: "2026-12-03",
     reviewTrigger: {
       cadence: "Quarterly and before each curriculum release",
       events: [
@@ -941,13 +1111,13 @@ export const REGULATORY_SOURCE_REGISTRY: readonly RegulatorySourceRecord[] = [
     topic: "airspace-weather-minimums",
     ownerRole: CONTENT_OWNER_ROLE,
     reviewerRole: INDEPENDENT_REVIEWER_ROLE,
-    lastReviewed: LAST_REVIEWED,
+    lastReviewed: "2026-12-03",
     reviewTrigger: {
       cadence: "Quarterly, at each chart-guide edition, and before each curriculum release",
       events: [
         "Any amendment to 14 CFR §§ 107.41 or 107.51",
-        "A revision or change to FAA Order JO 7210.3 Class E designation criteria",
-        "A new FAA Aeronautical Chart User's Guide edition",
+        "A revision or change to FAA Order 7400.2 Class E designation criteria",
+        "A new FAA Aeronautical Chart User's Guide edition or changes to AIM 3-2-4 or 3-5-2",
       ],
     },
     sources: [
@@ -956,6 +1126,8 @@ export const REGULATORY_SOURCE_REGISTRY: readonly RegulatorySourceRecord[] = [
       OFFICIAL_REGULATORY_SOURCES.operatingLimitations,
       OFFICIAL_REGULATORY_SOURCES.chartUsersGuideIndex,
       OFFICIAL_REGULATORY_SOURCES.chartUsersGuide,
+      OFFICIAL_REGULATORY_SOURCES.aimClassC,
+      OFFICIAL_REGULATORY_SOURCES.aimMilitaryRoutes,
     ],
     factKeys: [
       "airspaceWeather.authorizationClasses",
@@ -964,6 +1136,11 @@ export const REGULATORY_SOURCE_REGISTRY: readonly RegulatorySourceRecord[] = [
       "airspaceWeather.minimumVisibilitySm",
       "airspaceWeather.cloudClearanceBelowFeet",
       "airspaceWeather.cloudClearanceHorizontalFeet",
+      "airspaceWeather.classCCore",
+      "airspaceWeather.classCShelf",
+      "airspaceWeather.militaryRouteNumbers",
+      "airspaceWeather.openCircleAirport",
+      "airspaceWeather.maximumElevationFigure",
       "airspaceWeather.chartSymbols",
     ],
     consumerSurfaces: [
@@ -976,37 +1153,71 @@ export const REGULATORY_SOURCE_REGISTRY: readonly RegulatorySourceRecord[] = [
     ],
   },
   {
+    id: "part-107-night-operations-and-vision",
+    topic: "night-operations-and-vision",
+    ownerRole: CONTENT_OWNER_ROLE,
+    reviewerRole: INDEPENDENT_REVIEWER_ROLE,
+    lastReviewed: "2026-12-03",
+    reviewTrigger: {
+      cadence: "Quarterly and before each curriculum release",
+      events: ["Changes to §§ 107.29 or 107.65, or FAA aeromedical night-vision guidance"],
+    },
+    sources: [
+      OFFICIAL_REGULATORY_SOURCES.nightOperations,
+      OFFICIAL_REGULATORY_SOURCES.aeronauticalKnowledgeRecency,
+      OFFICIAL_REGULATORY_SOURCES.nightVisionGuidance,
+    ],
+    factKeys: [
+      "nightOperations.knowledgeRequirement",
+      "nightOperations.lightingRequirement",
+      "nightOperations.lightingUse",
+      "nightOperations.twilightPeriod",
+      "nightVision.darkAdaptation",
+      "nightVision.offCenterViewing",
+    ],
+    consumerSurfaces: [
+      { path: "lib/course-data.ts", notes: "Night operations and ground-observer vision lessons" },
+      { path: "lib/questions.ts", notes: "Night operations and vision scenarios" },
+      { path: "lib/flashcards.ts", notes: "Night lighting and knowledge requirements" },
+      { path: "lib/cram-sheet-data.ts", notes: "Night and twilight summary" },
+    ],
+  },
+  {
     id: "faa-uas-acs-weighting",
     topic: "faa-acs-weighting",
     ownerRole: CONTENT_OWNER_ROLE,
     reviewerRole: INDEPENDENT_REVIEWER_ROLE,
-    lastReviewed: LAST_REVIEWED,
+    lastReviewed: "2026-12-03",
     reviewTrigger: {
       cadence: "Quarterly and before each exam-content release",
       events: [
         "A new FAA UAS ACS edition or revised FAA ACS index entry",
-        "A change to the UAG test question count, time, or topic ranges",
+        "A revised UAG Applicant Information Bulletin or FAA testing advisory",
       ],
     },
     sources: [
       OFFICIAL_REGULATORY_SOURCES.acsIndex,
       OFFICIAL_REGULATORY_SOURCES.uasAcs,
+      OFFICIAL_REGULATORY_SOURCES.uagApplicantBulletin,
+      OFFICIAL_REGULATORY_SOURCES.faaUagBlueprintAdvisory,
+      OFFICIAL_REGULATORY_SOURCES.faaUagFiguresAdvisory,
     ],
     factKeys: [
       "acsWeighting.edition",
       "acsWeighting.effectiveDate",
-      "acsWeighting.totalQuestions",
+      "acsWeighting.scoredQuestions",
+      "acsWeighting.validationQuestions",
       "acsWeighting.testingTimeMinutes",
       "acsWeighting.minimumKnowledgeTestAge",
-      "acsWeighting.ranges",
+      "acsWeighting.percentages",
     ],
     consumerSurfaces: [
-      { path: "lib/acs-weights.ts", notes: "Canonical display adapter for ACS ranges" },
-      { path: "lib/assessment-engine.ts", notes: "Fixed 60-question app allocation within ACS ranges" },
-      { path: "lib/course-data.ts", notes: "Module 11 ACS table" },
-      { path: "lib/questions.ts", notes: "ACS range assessment explanations" },
-      { path: "lib/flashcards.ts", notes: "ACS range flashcard" },
-      { path: "lib/cram-sheet-data.ts", notes: "Printable ACS table" },
+      { path: "lib/acs-weights.ts", notes: "Canonical display of current UAG percentages" },
+      { path: "lib/assessment-engine.ts", notes: "60 scored practice questions allocated by current UAG percentages" },
+      { path: "lib/course-data.ts", notes: "Module 11 UAG weighting and format" },
+      { path: "lib/questions.ts", notes: "UAG weighting assessment explanation" },
+      { path: "lib/flashcards.ts", notes: "UAG weighting flashcard" },
+      { path: "lib/cram-sheet-data.ts", notes: "Printable UAG weighting and format" },
       { path: "components/practice-exam.tsx", notes: "Timed-exam count and duration" },
       { path: "components/study-plan.tsx", notes: "Study-tip count and duration" },
       { path: "research/regulations.md", notes: "Regulatory research summary" },

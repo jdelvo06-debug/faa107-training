@@ -1,5 +1,5 @@
 import { flashcards } from "@/lib/flashcards";
-import { courseModuleMetadata as modules } from "@/lib/course-metadata";
+import { courseModuleMetadata as modules, type CourseModuleMetadata } from "@/lib/course-metadata";
 import type { Flashcard, ProgressState, TopicArea } from "@/lib/types";
 
 export function getModuleCompletion(moduleId: string, progress: ProgressState) {
@@ -62,45 +62,33 @@ export function getFlashcardTotals(progress: ProgressState, cards: readonly Flas
 }
 
 export function getResumeTarget(progress: ProgressState) {
-  const lastModuleActivity = progress.recentActivity.find((item) => item.href.startsWith("/modules/"));
+  let courseModule: CourseModuleMetadata | undefined;
+  for (const { href } of progress.recentActivity) {
+    courseModule = modules.find(({ id }) => href === `/modules/${id}`);
+    if (courseModule) break;
+  }
+  const hasLessonActivity = Boolean(courseModule);
 
-  if (lastModuleActivity) {
-    const match = lastModuleActivity.href.match(/\/modules\/([^\/]+)$/);
-    const moduleId = match ? match[1] : null;
-    const courseModule = moduleId ? modules.find((m) => m.id === moduleId) : null;
-
-    if (courseModule) {
-      const moduleProgress = progress.modules[courseModule.id];
-      if (moduleProgress?.lastSlideId) {
-        const slideIndex = courseModule.slideIds.indexOf(moduleProgress.lastSlideId);
-        const slideNumber = slideIndex !== -1 ? slideIndex + 1 : 1;
-        return {
-          label: `Resume Module ${courseModule.number}, slide ${slideNumber}`,
-          href: `/modules/${courseModule.id}`
-        };
-      }
-      return {
-        label: `Resume Module ${courseModule.number}`,
-        href: `/modules/${courseModule.id}`
-      };
-    }
+  if (!courseModule) {
+    // A lesson can age out of the activity feed while its bookmark remains.
+    const incompleteModules = modules.filter(({ id }) => !progress.modules[id]?.completed);
+    const bookmarkedModules = incompleteModules
+      .filter(({ id }) => progress.modules[id]?.lastSlideId)
+      .sort((left, right) => {
+        const leftTime = Date.parse(progress.modules[left.id].updatedAt ?? "") || 0;
+        const rightTime = Date.parse(progress.modules[right.id].updatedAt ?? "") || 0;
+        return rightTime - leftTime;
+      });
+    courseModule = bookmarkedModules[0] ?? incompleteModules[0];
   }
 
-  // Fallback to first incomplete module
-  const firstIncomplete = modules.find((courseModule) => !progress.modules[courseModule.id]?.completed);
-  if (firstIncomplete) {
-    const moduleProgress = progress.modules[firstIncomplete.id];
-    if (moduleProgress?.lastSlideId) {
-      const slideIndex = firstIncomplete.slideIds.indexOf(moduleProgress.lastSlideId);
-      const slideNumber = slideIndex !== -1 ? slideIndex + 1 : 1;
-      return {
-        label: `Resume Module ${firstIncomplete.number}, slide ${slideNumber}`,
-        href: `/modules/${firstIncomplete.id}`
-      };
-    }
+  if (courseModule) {
+    const lastSlideId = progress.modules[courseModule.id]?.lastSlideId;
+    const action = hasLessonActivity || lastSlideId ? "Resume" : "Start";
+    const slideLabel = lastSlideId ? `, slide ${Math.max(1, courseModule.slideIds.indexOf(lastSlideId) + 1)}` : "";
     return {
-      label: `Start Module ${firstIncomplete.number}`,
-      href: `/modules/${firstIncomplete.id}`
+      label: `${action} Module ${courseModule.number}${slideLabel}`,
+      href: `/modules/${courseModule.id}`
     };
   }
 

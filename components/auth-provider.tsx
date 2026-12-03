@@ -13,6 +13,7 @@ import {
 import {
   clearResetExamDraft,
   getProgressOwner,
+  rememberConfirmedProgressReset,
   resetProgress as resetLocalProgress,
   setProgressOwner,
   subscribeProgressWrites,
@@ -32,7 +33,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [supabase] = useState(createClient);
   const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(supabase !== null);
   const [progressSync, setProgressSync] = useState<ProgressSyncSnapshot>({
     status: "idle",
     userId: null,
@@ -41,6 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const coordinatorRef = useRef<ProgressSyncCoordinator | null>(null);
 
   useEffect(() => {
+    if (!supabase) return;
     let mounted = true;
     let authGeneration = 0;
     const storage = {
@@ -54,6 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       locks: navigator.locks,
       setProgressOwner,
       clearExamDraft: clearResetExamDraft,
+      rememberConfirmedReset: rememberConfirmedProgressReset,
       notifyProgress: () => window.dispatchEvent(new Event("faa107-progress")),
     });
     coordinatorRef.current = coordinator;
@@ -118,6 +121,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [supabase]);
 
   async function signOut() {
+    if (!supabase) return;
     const { error } = await supabase.auth.signOut();
     if (error) throw error;
     setUser(null);
@@ -128,7 +132,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (loading) throw new Error("Account status is still loading. Please try again.");
     if (getProgressOwner() !== (user?.id ?? null)) throw new Error("The active account changed. Please try again.");
     if (!user) {
-      resetLocalProgress();
+      if (!resetLocalProgress()) throw new Error("Browser storage did not save the reset");
       return;
     }
     const coordinator = coordinatorRef.current;

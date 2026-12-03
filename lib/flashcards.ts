@@ -1,5 +1,5 @@
 import type { Flashcard } from "@/lib/types";
-import { ACS_TOPIC_WEIGHTS } from "@/lib/acs-weights";
+import { UAG_TOPIC_WEIGHTS } from "@/lib/acs-weights";
 import {
   ALCOHOL_DRUG_SUMMARY,
   GOVERNED_FACTS,
@@ -106,7 +106,7 @@ export const flashcards: Flashcard[] = [
     moduleId: "2",
     topic: "Regulations",
     front: "Part 107 waiver",
-    back: "FAA approval to deviate from a specific rule limitation with accepted safety mitigations."
+    back: `${GOVERNED_FACTS.certificateAndWaivers.waiverPolicy} ${GOVERNED_FACTS.certificateAndWaivers.waiverLimits}`
   },
   {
     id: "fc-2-remote-id",
@@ -442,7 +442,7 @@ export const flashcards: Flashcard[] = [
     moduleId: "10",
     topic: "Operations",
     front: "Damaged propeller rule",
-    back: "Replace, do not repair. Chips, cracks, deformation = immediate replacement. Propellers are cheap; crashes are not."
+    back: `${GOVERNED_FACTS.safeOperation.damagedPropeller} ${GOVERNED_FACTS.safeOperation.propellerCompatibility}`
   },
   {
     id: "fc-10-firmware-test",
@@ -470,7 +470,7 @@ export const flashcards: Flashcard[] = [
     moduleId: "11",
     topic: "Operations",
     front: "Part 107 passing score",
-    back: `70% — 42 correct answers out of ${GOVERNED_FACTS.acsWeighting.totalQuestions} questions. Train to 85%+ on practice exams.`
+    back: `70% — 42 correct answers out of ${GOVERNED_FACTS.acsWeighting.scoredQuestions} scored questions. The ${GOVERNED_FACTS.acsWeighting.validationQuestions} validation questions do not count toward the score.`
   },
   {
     id: "fc-11-three-pass",
@@ -484,7 +484,7 @@ export const flashcards: Flashcard[] = [
     moduleId: "11",
     topic: "Operations",
     front: "Exam topic weighting",
-    back: `Current ACS ranges: Regulations ${ACS_TOPIC_WEIGHTS.regulations}, Airspace & Requirements ${ACS_TOPIC_WEIGHTS.airspace}, Weather ${ACS_TOPIC_WEIGHTS.weather}, Loading & Performance ${ACS_TOPIC_WEIGHTS.loadingPerformance}, Operations ${ACS_TOPIC_WEIGHTS.operations}.`
+    back: `Current UAG topic weighting: Regulations ${UAG_TOPIC_WEIGHTS.regulations}, Airspace & Requirements ${UAG_TOPIC_WEIGHTS.airspace}, Weather ${UAG_TOPIC_WEIGHTS.weather}, Loading & Performance ${UAG_TOPIC_WEIGHTS.loadingPerformance}, Operations ${UAG_TOPIC_WEIGHTS.operations}.`
   },
   {
     id: "fc-11-exam-traps",

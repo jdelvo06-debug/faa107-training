@@ -43,6 +43,8 @@
 .flightPage a { text-decoration: none; }
 .flightPage button, .flightPage a { font: inherit; }
 .flightPage :focus-visible { outline: 3px solid var(--flight-blue); outline-offset: 3px; }
+.flightPage .skipLink { position: fixed; z-index: 50; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); padding: 12px 16px; border-radius: 8px; background: var(--flight-teal); color: #fff; font-weight: 750; clip-path: inset(50%); }
+.skipLink:focus { clip-path: none; }
 .flightPage main { min-height: calc(100vh - 76px); padding-bottom: env(safe-area-inset-bottom); }
 .flightPage :global(.bg-aviation-panel), .flightPage :global(.bg-card) { background-color: var(--flight-paper) !important; }
 .flightPage :global(.bg-white\/\[0\.03\]), .flightPage :global(.bg-white\/\[0\.04\]), .flightPage :global(.bg-white\/\[0\.06\]), .flightPage :global(.bg-white\/\[0\.07\]), .flightPage :global(.bg-white\/10) { background-color: var(--flight-mint) !important; }
@@ -79,7 +81,7 @@
 .flightNav a { position: relative; padding: 28px 0 23px; color: var(--flight-teal); font-size: 13px; font-weight: 650; white-space: nowrap; }
 .flightNav a::after { content: ""; position: absolute; right: 0; bottom: 17px; left: 0; height: 2px; background: transparent; }
 .flightNav a:hover::after, .flightNav a.flightNavActive::after { background: var(--flight-coral); }
-.headerCta { justify-self: end; min-height: 48px; padding: 0 22px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--flight-coral); color: #fff; font-weight: 750; }
+.headerCta { justify-self: end; min-height: 48px; padding: 0 22px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--flight-coral); color: #fff; font-weight: 750; text-align: center; }
 .headerCta:hover { background: var(--flight-coral-dark); }
 .mobileMenuButton { display: none; border: 1px solid var(--flight-line); border-radius: 9px; background: var(--flight-paper); color: var(--flight-teal); }
 .headerActions { justify-self: end; display: flex; align-items: center; gap: 14px; }

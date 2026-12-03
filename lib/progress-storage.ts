@@ -22,8 +22,11 @@ const STORAGE_KEY = "faa107-progress-v1";
 const ACTIVE_EXAM_KEY = "faa107-active-exam-v2";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const DECIMAL_PATTERN = /^(0|[1-9][0-9]*)$/;
+const STORAGE_STATUS_EVENT = "faa107-progress-storage";
 
 let activeProgressOwnerUserId: string | null = null;
+let storageIssue: "unavailable" | "unreadable" | null = null;
+const confirmedResets = new Map<string, { generation: string; epoch: string }>();
 const progressWriteListeners = new Set<(progress: ProgressState, ownerUserId: string | null) => void>();
 
 export const emptyProgress: ProgressState = {
@@ -41,6 +44,65 @@ function isBrowser() {
 
 function unique(items: string[]) {
   return Array.from(new Set(items));
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function isReadableProgress(value: unknown): boolean {
+  if (!isRecord(value) || (value.version !== undefined && value.version !== 1)) return false;
+  const { modules, flashcards, quizAttempts, examAttempts, recentActivity } = value;
+  if (modules !== undefined && (!isRecord(modules) || !Object.values(modules).every((module) =>
+    isRecord(module) && Array.isArray(module.visitedSlideIds) &&
+    module.visitedSlideIds.every((id) => typeof id === "string") &&
+    (module.completed === undefined || typeof module.completed === "boolean") &&
+    (module.lastSlideId === undefined || typeof module.lastSlideId === "string"),
+  ))) return false;
+  if (flashcards !== undefined && !isRecord(flashcards)) return false;
+  for (const attempts of [quizAttempts, examAttempts]) {
+    if (attempts !== undefined && (!Array.isArray(attempts) || !attempts.every((attempt) =>
+      isRecord(attempt) && isRecord(attempt.topicScores) &&
+      typeof attempt.score === "number" && typeof attempt.total === "number" &&
+      Object.values(attempt.topicScores).every((score) => isRecord(score) &&
+        typeof score.correct === "number" && typeof score.total === "number") &&
+      (attempt.review === undefined || (Array.isArray(attempt.review) && attempt.review.every((item) =>
+        isRecord(item) && typeof item.prompt === "string" && typeof item.topic === "string" &&
+        typeof item.explanation === "string" && typeof item.correctAnswer === "string" &&
+        (item.selectedAnswer === null || typeof item.selectedAnswer === "string"),
+      ))),
+    ))) return false;
+  }
+  return recentActivity === undefined || (Array.isArray(recentActivity) && recentActivity.every(
+    (entry) => isRecord(entry) && typeof entry.href === "string" && typeof entry.label === "string",
+  ));
+}
+
+function reportProgressStorageIssue(issue: typeof storageIssue) {
+  if (storageIssue === issue) return;
+  storageIssue = issue;
+  if (isBrowser()) window.dispatchEvent(new Event(STORAGE_STATUS_EVENT));
+}
+
+export function getProgressStorageIssue() {
+  return storageIssue ?? readProgressSnapshot().issue;
+}
+
+export function useProgressStorageIssue() {
+  const [issue, setIssue] = useState<typeof storageIssue>(null);
+  useEffect(() => {
+    const refresh = () => setIssue(getProgressStorageIssue());
+    refresh();
+    window.addEventListener(STORAGE_STATUS_EVENT, refresh);
+    window.addEventListener("storage", refresh);
+    window.addEventListener("faa107-progress", refresh);
+    return () => {
+      window.removeEventListener(STORAGE_STATUS_EVENT, refresh);
+      window.removeEventListener("storage", refresh);
+      window.removeEventListener("faa107-progress", refresh);
+    };
+  }, []);
+  return issue;
 }
 
 function normalizeProgress(value: unknown): ProgressState {
@@ -97,11 +159,27 @@ export function setProgressOwner(userId: string | null) {
   if (userId !== null && !UUID_PATTERN.test(userId)) {
     throw new Error("Progress owner must be a valid lowercase UUID");
   }
-  activeProgressOwnerUserId = userId;
+  if (activeProgressOwnerUserId !== userId) {
+    activeProgressOwnerUserId = userId;
+    reportProgressStorageIssue(null);
+  }
 }
 
 export function getProgressOwner() {
   return activeProgressOwnerUserId;
+}
+
+export function rememberConfirmedProgressReset(userId: string, generation: string, epoch: string) {
+  confirmedResets.set(userId, { generation, epoch });
+}
+
+function cacheIsCurrentAfterReset(userId: string, cached: AuthenticatedProgressCacheEnvelope | null) {
+  const reset = confirmedResets.get(userId);
+  if (!reset) return true;
+  if (!cached?.resetEpoch) return false;
+  return cached.resetEpoch === reset.epoch
+    ? cached.resetGeneration === reset.generation
+    : BigInt(cached.resetEpoch) > BigInt(reset.epoch);
 }
 
 export function subscribeProgressWrites(
@@ -111,39 +189,74 @@ export function subscribeProgressWrites(
   return () => progressWriteListeners.delete(listener);
 }
 
-export function getProgress(): ProgressState {
-  if (!isBrowser()) {
-    return emptyProgress;
-  }
-
+function readProgressSnapshot(): { progress: ProgressState; issue: typeof storageIssue } {
+  if (!isBrowser()) return { progress: emptyProgress, issue: null };
+  let raw: string | null;
   try {
-    const raw = window.localStorage.getItem(progressKey());
-    if (!raw) return emptyProgress;
+    raw = window.localStorage.getItem(progressKey());
+  } catch {
+    return { progress: emptyProgress, issue: "unavailable" };
+  }
+  if (raw === null) return { progress: emptyProgress, issue: null };
+  try {
     const parsed = JSON.parse(raw) as unknown;
     if (activeProgressOwnerUserId) {
-      return isAuthenticatedEnvelope(parsed) ? normalizeProgress(parsed.progress) : emptyProgress;
+      if (!isAuthenticatedEnvelope(parsed) || !isReadableProgress(parsed.progress)) {
+        return { progress: emptyProgress, issue: "unreadable" };
+      }
+      if (!cacheIsCurrentAfterReset(activeProgressOwnerUserId, parsed)) {
+        return { progress: emptyProgress, issue: "unavailable" };
+      }
+      return { progress: normalizeProgress(parsed.progress), issue: null };
     }
-    return normalizeProgress(parsed);
+    if (isReadableProgress(parsed)) return { progress: normalizeProgress(parsed), issue: null };
   } catch {
-    return emptyProgress;
+    // Keep undecodable browser data intact.
   }
+  return { progress: emptyProgress, issue: "unreadable" };
 }
 
-export function saveProgress(progress: ProgressState, {
+export function getProgress(): ProgressState {
+  return readProgressSnapshot().progress;
+}
+
+interface ProgressWriteOptions {
+  examDraft?: ExamDraftIdentity;
+  guestResetId?: string;
+}
+
+function persistProgress(progress: ProgressState, {
   examDraft,
   guestResetId,
-}: { examDraft?: ExamDraftIdentity; guestResetId?: string } = {}): boolean {
-  if (!isBrowser()) {
-    return false;
-  }
-  if (examDraft && examDraft.ownerId !== getProgressOwner()) return false;
+}: ProgressWriteOptions = {}): "saved" | "stale" | "unavailable" {
+  if (!isBrowser()) return "unavailable";
+  if (examDraft && examDraft.ownerId !== getProgressOwner()) return "stale";
 
   const key = progressKey();
-  if (activeProgressOwnerUserId) {
-    const raw = window.localStorage.getItem(key);
-    let envelope: AuthenticatedProgressCacheEnvelope;
-    if (raw === null) {
-      envelope = {
+  try {
+    const storage = window.localStorage;
+    const raw = storage.getItem(key);
+    let existing: unknown = null;
+    if (raw !== null) {
+      try {
+        existing = JSON.parse(raw) as unknown;
+      } catch {
+        reportProgressStorageIssue("unreadable");
+        return "unavailable";
+      }
+    }
+    if (activeProgressOwnerUserId) {
+      if (raw !== null && (!isAuthenticatedEnvelope(existing) || !isReadableProgress(existing.progress))) {
+        reportProgressStorageIssue("unreadable");
+        return "unavailable";
+      }
+      const envelope = existing as AuthenticatedProgressCacheEnvelope | null;
+      if (!cacheIsCurrentAfterReset(activeProgressOwnerUserId, envelope)) {
+        reportProgressStorageIssue("unavailable");
+        return "unavailable";
+      }
+      if (examDraft && envelope?.resetEpoch != null && envelope.resetEpoch !== examDraft.resetEpoch) return "stale";
+      const nextEnvelope: AuthenticatedProgressCacheEnvelope = envelope ? { ...envelope, progress } : {
         envelopeVersion: 1,
         progress,
         resetGeneration: null,
@@ -151,25 +264,30 @@ export function saveProgress(progress: ProgressState, {
         revision: null,
         baseProgress: null,
       };
+      storage.setItem(key, JSON.stringify(nextEnvelope));
     } else {
-      const parsed = JSON.parse(raw) as unknown;
-      if (!isAuthenticatedEnvelope(parsed)) {
-        throw new Error("Cannot overwrite an unverified authenticated cache");
+      if (raw !== null && !isReadableProgress(existing)) {
+        reportProgressStorageIssue("unreadable");
+        return "unavailable";
       }
-      if (examDraft && parsed.resetEpoch !== null && parsed.resetEpoch !== examDraft.resetEpoch) return false;
-      envelope = { ...parsed, progress };
+      const resetId = guestResetId ?? readGuestExamResetId(existing);
+      if (examDraft && examDraft.resetEpoch !== (resetId ?? "0")) return "stale";
+      storage.setItem(key, JSON.stringify(resetId ? { ...progress, guestExamResetId: resetId } : progress));
     }
-    window.localStorage.setItem(key, JSON.stringify(envelope));
-  } else {
-    const resetId = guestResetId ?? guestExamResetId();
-    if (examDraft && examDraft.resetEpoch !== (resetId ?? "0")) return false;
-    window.localStorage.setItem(key, JSON.stringify(resetId ? { ...progress, guestExamResetId: resetId } : progress));
+  } catch {
+    reportProgressStorageIssue("unavailable");
+    return "unavailable";
   }
+  reportProgressStorageIssue(null);
   window.dispatchEvent(new Event("faa107-progress"));
   progressWriteListeners.forEach((listener) => {
     listener(progress, activeProgressOwnerUserId);
   });
-  return true;
+  return "saved";
+}
+
+export function saveProgress(progress: ProgressState, options?: ProgressWriteOptions): boolean {
+  return persistProgress(progress, options) === "saved";
 }
 
 export function updateProgress(updater: (current: ProgressState) => ProgressState) {
@@ -255,9 +373,11 @@ function examResetEpoch(ownerId: string | null): string | null {
     if (!ownerId) return guestExamResetId() ?? "0";
     const raw = window.localStorage.getItem(`${STORAGE_KEY}:${ownerId}`);
     const cached: unknown = raw ? JSON.parse(raw) : null;
-    return isAuthenticatedEnvelope(cached) ? cached.resetEpoch : null;
+    const envelope = isAuthenticatedEnvelope(cached) ? cached : null;
+    return cacheIsCurrentAfterReset(ownerId, envelope) ? envelope?.resetEpoch ?? null
+      : confirmedResets.get(ownerId)?.epoch ?? null;
   } catch {
-    return null;
+    return ownerId ? confirmedResets.get(ownerId)?.epoch ?? null : null;
   }
 }
 
@@ -322,6 +442,10 @@ export function getActiveExamSession(
 
   try {
     const saved = readExamDraft(ownerId);
+    if (saved && getProgress().examAttempts.some((attempt) => attempt.id === saved.draft.id)) {
+      clearActiveExamSession(ownerId, saved.draft.id);
+      return null;
+    }
     const restored = saved && isExamDraftScopeCurrent(saved.draft) && restoreActiveExamSession(saved.session, questions, now);
     if (saved && restored) return { ...restored, draft: saved.draft };
     if (saved) clearActiveExamSession(ownerId, saved.draft.id);
@@ -379,12 +503,15 @@ export function completeExamAttempt(
 
   try {
     const current = getProgress();
-    persisted = saveProgress({
+    if (current.examAttempts.some((previous) => previous.id === draft.id)) {
+      return { persisted: true, activeSessionCleared: !memoryOnly && clearActiveExamSession(draft.ownerId, draft.id) };
+    }
+    const result = persistProgress({
       ...current,
       examAttempts: [
         {
           ...attempt,
-          id: crypto.randomUUID(),
+          id: draft.id,
           completedAt
         },
         ...current.examAttempts
@@ -399,14 +526,15 @@ export function completeExamAttempt(
         ...current.recentActivity
       ].slice(0, 8)
     }, { examDraft: draft });
-    if (!persisted) return null;
+    if (result === "stale") return null;
+    persisted = result === "saved";
   } catch {
     persisted = false;
   }
 
   return {
     persisted,
-    activeSessionCleared: !memoryOnly && clearActiveExamSession(draft.ownerId, draft.id)
+    activeSessionCleared: persisted && !memoryOnly && clearActiveExamSession(draft.ownerId, draft.id)
   };
 }
 
@@ -436,8 +564,9 @@ export function reviewFlashcard({ id, moduleId }: Pick<Flashcard, "id" | "module
 
 export function resetProgress() {
   const guestResetId = getProgressOwner() === null ? crypto.randomUUID() : undefined;
-  saveProgress(emptyProgress, { guestResetId });
+  if (!saveProgress(emptyProgress, { guestResetId })) return false;
   clearActiveExamSession();
+  return true;
 }
 
 export function useProgress() {

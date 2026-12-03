@@ -59,12 +59,14 @@ export interface ProgressSyncDependencies {
   setProgressOwner: (userId: string | null) => void;
   notifyProgress?: () => void;
   clearExamDraft?: (userId: string, resetEpoch: string) => void;
+  rememberConfirmedReset?: (userId: string, resetGeneration: string, resetEpoch: string) => void;
 }
 
 type OwnerContext = { userId: string; epoch: number };
 type TimerHandle = ReturnType<typeof setTimeout>;
 
 const RETRY_SECONDS = [1, 2, 4, 8, 16, 32, 60] as const;
+export const PROGRESS_RESET_STORAGE_ERROR = "ProgressResetStorageError";
 
 function sameProgress(left: ProgressState, right: ProgressState, now: Date): boolean {
   return canonicalProgressJson(left, now) === canonicalProgressJson(right, now);
@@ -115,6 +117,9 @@ export function createProgressSyncCoordinator(dependencies: ProgressSyncDependen
   let removeRealtime: (() => void) | null = null;
   let activeAbort: AbortController | null = null;
   let pendingResetOperationId: string | null = null;
+  let confirmedReset: ProgressRemoteRow | null = null;
+  let observedReset: { generation: string; epoch: string } | null = null;
+  let uncachedRemoteReset: ProgressRemoteRow | null = null;
   let pendingCommit: {
     context: OwnerContext;
     input: ProgressCommitInput;
@@ -218,11 +223,78 @@ export function createProgressSyncCoordinator(dependencies: ProgressSyncDependen
     }, Math.round(seconds * 1000 * jitter));
   }
 
-  function adopt(context: OwnerContext, row: ProgressRemoteRow, clean = true): void {
-    if (!current(context)) return;
-    writeAuthenticatedCache(dependencies.storage, context.userId, taggedEnvelope(row), now());
-    if (clean) clearUnsyncedMarker(dependencies.storage, context.userId);
+  function observeReset(context: OwnerContext, generation: string, epoch: string) {
+    if (observedReset && compareDecimal(observedReset.epoch, epoch) >= 0) return;
+    observedReset = { generation, epoch };
+    dependencies.rememberConfirmedReset?.(context.userId, generation, epoch);
+    dependencies.clearExamDraft?.(context.userId, epoch);
     notify(context);
+  }
+
+  function isBehindObservedReset(generation: string | null, epoch: string | null) {
+    if (!observedReset) return false;
+    if (epoch === null) return true;
+    const order = compareDecimal(epoch, observedReset.epoch);
+    return order < 0 || (order === 0 && generation !== observedReset.generation);
+  }
+
+  function writeProgressCache(context: OwnerContext, envelope: AuthenticatedProgressCacheEnvelope): boolean {
+    if (isBehindObservedReset(envelope.resetGeneration, envelope.resetEpoch)) return false;
+    const cached = readAuthenticatedCache(dependencies.storage, context.userId, now());
+    const previousEpoch = cached.status === "ok" ? cached.envelope.resetEpoch ?? "0" : "0";
+    if (envelope.resetGeneration && envelope.resetEpoch && compareDecimal(envelope.resetEpoch, previousEpoch) > 0) {
+      observeReset(context, envelope.resetGeneration, envelope.resetEpoch);
+    }
+    if (cached.status === "unsupported") {
+      blockedContext = context;
+      publish(context, "update-required", "Update required to sync progress");
+      return false;
+    }
+    try {
+      writeAuthenticatedCache(dependencies.storage, context.userId, envelope, now());
+      if (uncachedRemoteReset && envelope.revision !== null
+        && compareDecimal(envelope.revision, uncachedRemoteReset.revision) >= 0) {
+        uncachedRemoteReset = null;
+      }
+      return true;
+    } catch {
+      publish(context, "local-only", "Browser storage could not save the synced progress.");
+      return false;
+    }
+  }
+
+  function markUnsynced(context: OwnerContext, marker: Parameters<typeof writeUnsyncedMarker>[2]): void {
+    try {
+      writeUnsyncedMarker(dependencies.storage, context.userId, marker);
+    } catch {
+      // A full marker slot must not hide a change in the stored progress envelope.
+    }
+  }
+
+  function clearSyncMarker(context: OwnerContext): void {
+    try {
+      clearUnsyncedMarker(dependencies.storage, context.userId);
+    } catch {
+      // The canonical progress was already saved. A later sync may retry cleanup.
+    }
+  }
+
+  function hasUnsyncedProgress(envelope: AuthenticatedProgressCacheEnvelope): boolean {
+    return !sameProgress(envelope.progress, envelope.baseProgress ?? canonicalEmptyProgress, now());
+  }
+
+  function adopt(context: OwnerContext, row: ProgressRemoteRow): boolean {
+    if (!current(context) || isBehindObservedReset(row.resetGeneration, row.resetEpoch)) return false;
+    if (!writeProgressCache(context, taggedEnvelope(row))) {
+      if (observedReset?.epoch === row.resetEpoch
+        && (!uncachedRemoteReset || compareDecimal(row.revision, uncachedRemoteReset.revision) >= 0)) {
+        uncachedRemoteReset = row;
+      }
+      return false;
+    }
+    clearSyncMarker(context);
+    notify(context);
+    return true;
   }
 
   function subscribeRealtime(context: OwnerContext): void {
@@ -241,52 +313,66 @@ export function createProgressSyncCoordinator(dependencies: ProgressSyncDependen
   }
 
   async function handleRealtime(context: OwnerContext, remote: ProgressRemoteRow): Promise<void> {
-    if (!current(context)) return;
+    if (!current(context) || isBehindObservedReset(remote.resetGeneration, remote.resetEpoch)) return;
+    if (confirmedReset) {
+      if (compareDecimal(remote.revision, confirmedReset.revision) < 0
+        || compareDecimal(remote.resetEpoch, confirmedReset.resetEpoch) < 0) return;
+      confirmedReset = remote;
+      try {
+        cacheConfirmedReset(context);
+      } catch {
+        // The newest known row is retained for the next storage retry.
+      }
+      return;
+    }
     const cached = readAuthenticatedCache(dependencies.storage, context.userId, now());
+    if (cached.status === "unsupported") {
+      publish(context, "update-required", "Update required to sync progress");
+      return;
+    }
     if (cached.status !== "ok") {
-      adopt(context, remote);
-      publish(context, "synced", null);
+      if (adopt(context, remote)) publish(context, "synced", null);
       return;
     }
     const localGeneration = cached.envelope.resetGeneration;
     const localEpoch = cached.envelope.resetEpoch;
     const localRevision = cached.envelope.revision;
     const marker = readUnsyncedMarker(dependencies.storage, context.userId);
-    if (localGeneration === null && marker) {
+    const hasLocalChanges = Boolean(marker) || hasUnsyncedProgress(cached.envelope);
+    if (localGeneration === null && hasLocalChanges) {
       if (remote.resetEpoch === "0") {
         const merged = mergeProgress(cached.envelope.progress, remote.progress, now());
-        writeAuthenticatedCache(dependencies.storage, context.userId, taggedEnvelope(remote, merged), now());
-        writeUnsyncedMarker(dependencies.storage, context.userId, {
+        if (!writeProgressCache(context, taggedEnvelope(remote, merged))) return;
+        markUnsynced(context, {
           dirty: true,
           resetGeneration: remote.resetGeneration,
-          lastAttemptAt: marker.lastAttemptAt,
+          lastAttemptAt: marker?.lastAttemptAt ?? null,
         });
         notify(context);
         await commitCurrent(context);
       } else {
         discardSupersededWork();
-        adopt(context, remote);
-        publish(context, "synced", null);
+        if (adopt(context, remote)) publish(context, "synced", null);
       }
       return;
     }
     if (localGeneration !== remote.resetGeneration || localEpoch !== remote.resetEpoch) {
       if (localRevision === null || compareDecimal(remote.revision, localRevision) > 0) {
         discardSupersededWork();
-        adopt(context, remote);
-        resetBackoff();
-        publish(context, "synced", null);
+        if (adopt(context, remote)) {
+          resetBackoff();
+          publish(context, "synced", null);
+        }
       }
       return;
     }
     if (localRevision !== null && compareDecimal(remote.revision, localRevision) <= 0) return;
-    if (!marker) {
-      adopt(context, remote);
-      publish(context, "synced", null);
+    if (!hasLocalChanges) {
+      if (adopt(context, remote)) publish(context, "synced", null);
       return;
     }
     const merged = mergeProgress(cached.envelope.progress, remote.progress, now());
-    writeAuthenticatedCache(dependencies.storage, context.userId, taggedEnvelope(remote, merged), now());
+    if (!writeProgressCache(context, taggedEnvelope(remote, merged))) return;
     notify(context);
     await commitCurrent(context);
   }
@@ -338,7 +424,7 @@ export function createProgressSyncCoordinator(dependencies: ProgressSyncDependen
         operationId: randomUuid(),
       };
       pendingCommit = { context, input, envelope: submitted };
-      writeUnsyncedMarker(dependencies.storage, context.userId, {
+      markUnsynced(context, {
         dirty: true,
         resetGeneration: submitted.resetGeneration,
         lastAttemptAt: now().toISOString(),
@@ -375,14 +461,12 @@ export function createProgressSyncCoordinator(dependencies: ProgressSyncDependen
           await retireAnonymousClaim(context, importClaim);
           if (!current(context)) return;
         }
-        adopt(context, response);
-        publish(context, "synced", null);
+        if (adopt(context, response)) publish(context, "synced", null);
         return;
       }
 
       if (response.status === "pre_generation_rejected" || response.status === "generation_mismatch") {
-        adopt(context, response);
-        publish(context, "synced", null);
+        if (adopt(context, response)) publish(context, "synced", null);
         return;
       }
 
@@ -390,8 +474,8 @@ export function createProgressSyncCoordinator(dependencies: ProgressSyncDependen
         const latest = readAuthenticatedCache(dependencies.storage, context.userId, now());
         const latestCandidate = latest.status === "ok" ? latest.envelope.progress : submitted.progress;
         const merged = mergeProgress(latestCandidate, response.progress, now());
-        writeAuthenticatedCache(dependencies.storage, context.userId, taggedEnvelope(response, merged), now());
-        writeUnsyncedMarker(dependencies.storage, context.userId, {
+        if (!writeProgressCache(context, taggedEnvelope(response, merged))) return;
+        markUnsynced(context, {
           dirty: true,
           resetGeneration: response.resetGeneration,
           lastAttemptAt: now().toISOString(),
@@ -404,17 +488,17 @@ export function createProgressSyncCoordinator(dependencies: ProgressSyncDependen
       const reconciled = mergeProgress(response.progress, latestProgress, now());
       const needsConfirmation = response.status === "revision_conflict"
         || !sameProgress(reconciled, response.progress, now());
-      writeAuthenticatedCache(dependencies.storage, context.userId, taggedEnvelope(response, reconciled), now());
+      if (!writeProgressCache(context, taggedEnvelope(response, reconciled))) return;
       notify(context);
       if (needsConfirmation) {
-        writeUnsyncedMarker(dependencies.storage, context.userId, {
+        markUnsynced(context, {
           dirty: true,
           resetGeneration: response.resetGeneration,
           lastAttemptAt: now().toISOString(),
         });
         continue;
       }
-      clearUnsyncedMarker(dependencies.storage, context.userId);
+      clearSyncMarker(context);
       if (importClaim) {
         await completeAnonymousImport(
           dependencies.storage,
@@ -496,13 +580,8 @@ export function createProgressSyncCoordinator(dependencies: ProgressSyncDependen
         );
       }
       if (importClaim?.snapshot) candidate = mergeProgress(candidate, importClaim.snapshot, now());
-      writeAuthenticatedCache(
-        dependencies.storage,
-        context.userId,
-        createNeverSyncedEnvelope(candidate, now()),
-        now(),
-      );
-      writeUnsyncedMarker(dependencies.storage, context.userId, {
+      if (!writeProgressCache(context, createNeverSyncedEnvelope(candidate, now()))) return;
+      markUnsynced(context, {
         dirty: true,
         resetGeneration: null,
         lastAttemptAt: null,
@@ -546,35 +625,63 @@ export function createProgressSyncCoordinator(dependencies: ProgressSyncDependen
         now(),
       );
     }
-    writeAuthenticatedCache(dependencies.storage, context.userId, taggedEnvelope(fetched.row, merged), now());
+    if (!writeProgressCache(context, taggedEnvelope(fetched.row, merged))) return;
     transitionWrite = null;
     notify(context);
     if (importClaim || marker || !sameProgress(merged, fetched.row.progress, now())) {
-      writeUnsyncedMarker(dependencies.storage, context.userId, {
+      markUnsynced(context, {
         dirty: true,
         resetGeneration: fetched.row.resetGeneration,
         lastAttemptAt: marker?.lastAttemptAt ?? null,
       });
       await commitCurrent(context, importClaim);
     } else {
-      clearUnsyncedMarker(dependencies.storage, context.userId);
+      clearSyncMarker(context);
       publish(context, "synced", null);
     }
   }
 
+  function cacheConfirmedReset(context: OwnerContext): void {
+    if (!current(context) || !confirmedReset) return;
+    const cached = readAuthenticatedCache(dependencies.storage, context.userId, now());
+    if (cached.status === "ok" && cached.envelope.resetEpoch !== null && cached.envelope.revision !== null) {
+      const epochOrder = compareDecimal(cached.envelope.resetEpoch, confirmedReset.resetEpoch);
+      const cacheIncludesReset = epochOrder > 0 || (
+        epochOrder === 0 && cached.envelope.resetGeneration === confirmedReset.resetGeneration &&
+        compareDecimal(cached.envelope.revision, confirmedReset.revision) >= 0
+      );
+      if (cacheIncludesReset) {
+        confirmedReset = null;
+        uncachedRemoteReset = null;
+        notify(context);
+        if (hasUnsyncedProgress(cached.envelope)) {
+          publish(context, "local-only", "Saved locally — sync pending");
+          scheduleRetry(context);
+        } else {
+          publish(context, "synced", null);
+        }
+        return;
+      }
+    }
+    if (!adopt(context, confirmedReset)) {
+      const error = new Error("Account progress was reset. Refresh this page after browser storage is available to update this device.");
+      error.name = PROGRESS_RESET_STORAGE_ERROR;
+      throw error;
+    }
+    confirmedReset = null;
+    publish(context, "synced", null);
+  }
+
   async function performReset(context: OwnerContext, operationId: string): Promise<void> {
     if (!current(context)) return;
+    if (confirmedReset) {
+      cacheConfirmedReset(context);
+      return;
+    }
     publish(context, "saving", null);
+    let response;
     try {
-      const response = await abortable((signal) => dependencies.rpc.reset({ operationId }, signal));
-      if (!current(context)) return;
-      if (pendingResetOperationId === operationId) pendingResetOperationId = null;
-      pendingCommit = null;
-      blockedContext = null;
-      resetBackoff();
-      dependencies.clearExamDraft?.(context.userId, response.resetEpoch);
-      adopt(context, response);
-      publish(context, "synced", null);
+      response = await abortable((signal) => dependencies.rpc.reset({ operationId }, signal));
     } catch (error) {
       const kind = errorKind(error);
       if (kind === "validation" || kind === "unsupported") {
@@ -584,6 +691,14 @@ export function createProgressSyncCoordinator(dependencies: ProgressSyncDependen
       if (current(context)) await handleRequestFailure(context, error);
       throw error;
     }
+    if (!current(context)) return;
+    if (pendingResetOperationId === operationId) pendingResetOperationId = null;
+    pendingCommit = null;
+    blockedContext = null;
+    resetBackoff();
+    confirmedReset = response;
+    observeReset(context, response.resetGeneration, response.resetEpoch);
+    cacheConfirmedReset(context);
   }
 
   async function flush(reason: "debounce" | "online" | "foreground" | "visibility" | "pagehide"): Promise<void> {
@@ -594,6 +709,10 @@ export function createProgressSyncCoordinator(dependencies: ProgressSyncDependen
     return enqueue(async () => {
       if (!current(context)) return;
       if (isBlocked(context)) return;
+      if (confirmedReset) {
+        cacheConfirmedReset(context);
+        if (reason !== "online" && reason !== "foreground") return;
+      }
       if (pendingResetOperationId) {
         await performReset(context, pendingResetOperationId);
         return;
@@ -602,7 +721,17 @@ export function createProgressSyncCoordinator(dependencies: ProgressSyncDependen
         await startup(context);
         return;
       }
-      if (readUnsyncedMarker(dependencies.storage, context.userId)) await commitCurrent(context);
+      if (uncachedRemoteReset) {
+        const cached = readAuthenticatedCache(dependencies.storage, context.userId, now());
+        if (cached.status !== "ok" || isBehindObservedReset(cached.envelope.resetGeneration, cached.envelope.resetEpoch)) {
+          if (adopt(context, uncachedRemoteReset)) publish(context, "synced", null);
+          return;
+        }
+        uncachedRemoteReset = null;
+      }
+      const cached = readAuthenticatedCache(dependencies.storage, context.userId, now());
+      if (readUnsyncedMarker(dependencies.storage, context.userId)
+        || (cached.status === "ok" && hasUnsyncedProgress(cached.envelope))) await commitCurrent(context);
     });
   }
 
@@ -622,6 +751,9 @@ export function createProgressSyncCoordinator(dependencies: ProgressSyncDependen
       removeRealtime?.();
       removeRealtime = null;
       pendingResetOperationId = null;
+      confirmedReset = null;
+      observedReset = null;
+      uncachedRemoteReset = null;
       pendingCommit = null;
       blockedContext = null;
       const selectedCache = nextUserId
@@ -658,6 +790,10 @@ export function createProgressSyncCoordinator(dependencies: ProgressSyncDependen
         await dependencies.rpc.refreshRealtimeAuth(token);
         if (!current(context)) return;
         if (isBlocked(context)) return;
+        if (confirmedReset) {
+          cacheConfirmedReset(context);
+          return;
+        }
         if (pendingResetOperationId) {
           await performReset(context, pendingResetOperationId);
           return;
@@ -668,7 +804,7 @@ export function createProgressSyncCoordinator(dependencies: ProgressSyncDependen
 
     localWrite() {
       const ownerUserId = activeUserId ?? desiredUserId;
-      if (!ownerUserId || disposed) return;
+      if (!ownerUserId || disposed || confirmedReset) return;
       const context = { userId: ownerUserId, epoch: sessionEpoch };
       blockedContext = null;
       const cached = readAuthenticatedCache(dependencies.storage, context.userId, now());
@@ -683,7 +819,7 @@ export function createProgressSyncCoordinator(dependencies: ProgressSyncDependen
           resetGeneration: cached.envelope.resetGeneration,
         };
       }
-      writeUnsyncedMarker(dependencies.storage, context.userId, {
+      markUnsynced(context, {
         dirty: true,
         resetGeneration: cached.envelope.resetGeneration,
         lastAttemptAt: null,
@@ -708,10 +844,22 @@ export function createProgressSyncCoordinator(dependencies: ProgressSyncDependen
         return Promise.reject(new Error("The active account changed. Please try again."));
       }
       blockedContext = null;
+      if (confirmedReset) {
+        // This click is a cache-only retry even if an earlier queued refresh recovers first.
+        return enqueue(() => {
+          if (!current(context)) throw new Error("The active account changed. Please try again.");
+          cacheConfirmedReset(context);
+        });
+      }
       const operationId = pendingResetOperationId ?? randomUuid();
       pendingResetOperationId = operationId;
       return enqueue(() => {
         if (!current(context)) throw new Error("The active account changed. Please try again.");
+        if (confirmedReset) {
+          pendingResetOperationId = null;
+          cacheConfirmedReset(context);
+          return;
+        }
         return performReset(context, operationId);
       });
     },
@@ -736,6 +884,9 @@ export function createProgressSyncCoordinator(dependencies: ProgressSyncDependen
       activeUserId = null;
       desiredUserId = null;
       pendingResetOperationId = null;
+      confirmedReset = null;
+      observedReset = null;
+      uncachedRemoteReset = null;
       pendingCommit = null;
       blockedContext = null;
       transitionWrite = null;

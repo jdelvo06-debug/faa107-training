@@ -17,10 +17,12 @@ function shuffled<T>(items: T[]) {
 
 export function FlashcardDeck({
   title,
+  headingLevel = 1,
   cards,
   activityHref
 }: {
   title: string;
+  headingLevel?: 1 | 2;
   cards: Flashcard[];
   activityHref?: string;
 }) {
@@ -29,6 +31,7 @@ export function FlashcardDeck({
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const card = deck[index];
+  const Heading = headingLevel === 1 ? "h1" : "h2";
   const { reviewed } = getFlashcardTotals(progress, cards);
 
   useEffect(() => {
@@ -63,7 +66,7 @@ export function FlashcardDeck({
     <div className={`${styles.coursePage} grid gap-5`}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold tracking-normal">{title}</h1>
+          <Heading className="text-3xl font-bold tracking-normal">{title}</Heading>
           <p className="mt-2 text-muted-foreground">
             {reviewed} of {cards.length} cards reviewed
           </p>

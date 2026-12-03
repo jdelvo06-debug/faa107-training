@@ -7,9 +7,27 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { UAG_WEIGHTING_QUESTION } from "@/lib/acs-weights";
 import { getExamResultMessaging } from "@/lib/exam-session";
 import { useProgress } from "@/lib/progress-storage";
+import {
+  GOVERNED_FACTS,
+  PROPELLER_REPLACEMENT_ANSWER,
+  PROPELLER_REPLACEMENT_QUESTION_ID,
+} from "@/lib/regulatory-sources";
 import styles from "@/components/modern-flight-school.module.css";
+
+const questionCorrections: Partial<Record<string, {
+  answer: string;
+  explanation: string;
+  prompt?: string;
+}>> = {
+  [PROPELLER_REPLACEMENT_QUESTION_ID]: {
+    answer: PROPELLER_REPLACEMENT_ANSWER,
+    explanation: GOVERNED_FACTS.safeOperation.propellerCompatibility,
+  },
+  [UAG_WEIGHTING_QUESTION.id]: UAG_WEIGHTING_QUESTION,
+};
 
 export default function ExamResultsPage() {
   const progress = useProgress();
@@ -92,39 +110,53 @@ export default function ExamResultsPage() {
       <section aria-labelledby="answer-review-heading" className={styles.resultsReview}>
         <h2 id="answer-review-heading">Detailed answer review</h2>
         {attempt.review && attempt.review.length > 0 ? (
-          attempt.review.map((item) => (
-            <Card key={`${attempt.id}-${item.questionNumber}`} className={styles.resultsAnswer}>
-              <CardHeader className="pb-3">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant={item.correct ? "sky" : "amber"}>Question {item.questionNumber}</Badge>
-                    <Badge variant="outline">{item.topic}</Badge>
-                    {item.flagged ? (
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-300">
-                        <Flag className="h-3.5 w-3.5" aria-hidden="true" /> Flagged
+          attempt.review.map((item) => {
+            const correction = questionCorrections[item.sourceQuestionId];
+            const updatedQuestion = correction && item.correctAnswer !== correction.answer ? correction : undefined;
+            return (
+              <Card key={`${attempt.id}-${item.questionNumber}`} className={styles.resultsAnswer}>
+                <CardHeader className="pb-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant={item.correct && !updatedQuestion ? "sky" : "amber"}>Question {item.questionNumber}</Badge>
+                      <Badge variant="outline">{item.topic}</Badge>
+                      {item.flagged ? (
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-300">
+                          <Flag className="h-3.5 w-3.5" aria-hidden="true" /> Flagged
+                        </span>
+                      ) : null}
+                    </div>
+                    {updatedQuestion ? (
+                      <span className="font-semibold text-amber-300">Question updated</span>
+                    ) : (
+                      <span className={item.correct ? "font-semibold text-emerald-300" : "font-semibold text-red-300"}>
+                        {item.correct ? "Correct" : "Incorrect"}
                       </span>
-                    ) : null}
+                    )}
                   </div>
-                  <span className={item.correct ? "font-semibold text-emerald-300" : "font-semibold text-red-300"}>
-                    {item.correct ? "Correct" : "Incorrect"}
-                  </span>
-                </div>
-                <CardTitle className="pt-2 text-lg leading-7">{item.prompt}</CardTitle>
-              </CardHeader>
-              <CardContent className="grid gap-2 text-sm leading-6">
-                <ChartQuestionFigure questionId={item.sourceQuestionId} />
-                <p className="text-slate-300">
-                  <span className="font-semibold text-white">Your answer:</span> {item.selectedAnswer ?? "Unanswered"}
-                </p>
-                <p className="text-slate-300">
-                  <span className="font-semibold text-white">Correct answer:</span> {item.correctAnswer}
-                </p>
-                <div className="mt-1 rounded-lg border border-sky-300/20 bg-sky-300/[0.07] p-4 text-sky-50">
-                  {item.explanation}
-                </div>
-              </CardContent>
-            </Card>
-          ))
+                  <CardTitle className="pt-2 text-lg leading-7">{updatedQuestion?.prompt ?? item.prompt}</CardTitle>
+                </CardHeader>
+                <CardContent className="grid gap-2 text-sm leading-6">
+                  <ChartQuestionFigure questionId={item.sourceQuestionId} />
+                  {updatedQuestion ? (
+                    <p className="text-slate-300">The guidance for this question has been corrected since you took this exam. Your score above is the original score.</p>
+                  ) : (
+                    <p className="text-slate-300">
+                      <span className="font-semibold text-white">Your answer:</span> {item.selectedAnswer ?? "Unanswered"}
+                    </p>
+                  )}
+                  <p className="text-slate-300">
+                    <span className="font-semibold text-white">
+                      {updatedQuestion ? "Updated answer:" : "Correct answer:"}
+                    </span>{" "}{updatedQuestion?.answer ?? item.correctAnswer}
+                  </p>
+                  <div className="mt-1 rounded-lg border border-sky-300/20 bg-sky-300/[0.07] p-4 text-sky-50">
+                    {updatedQuestion?.explanation ?? item.explanation}
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })
         ) : (
           <Card className={styles.resultsAnswer}>
             <CardContent className="p-5 text-sm leading-6 text-slate-300">

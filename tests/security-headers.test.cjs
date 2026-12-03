@@ -8,8 +8,6 @@ const {
 
 const root = path.resolve(__dirname, "..");
 const applicationOrigin = "https://faa107training.org";
-const supabaseProjectOrigin = "https://qbeioesktbpvdlgzrgsm.supabase.co";
-const supabaseRealtimeOrigin = "wss://qbeioesktbpvdlgzrgsm.supabase.co";
 
 const representativeUrls = [
   "/",
@@ -37,19 +35,31 @@ const expectedCspDirectives = [
   ["script-src", ["'self'", "'unsafe-inline'"]],
   ["style-src", ["'self'", "'unsafe-inline'"]],
   ["img-src", ["'self'", "data:", "blob:", "https:"]],
-  ["connect-src", ["'self'", supabaseProjectOrigin, supabaseRealtimeOrigin]],
+  ["connect-src", ["'self'"]],
   ["font-src", ["'self'"]],
   ["form-action", ["'self'"]],
 ];
 
-const expectedCsp = expectedCspDirectives
-  .map(([name, values]) => `${name} ${values.join(" ")}`)
-  .join("; ");
+let configImportId = 0;
 
-async function loadNextConfig() {
+async function loadNextConfig({ url = "", key = "" } = {}) {
   const configUrl = pathToFileURL(path.join(root, "next.config.mjs"));
-  configUrl.searchParams.set("test", Date.now().toString());
-  return (await import(configUrl.href)).default;
+  configUrl.searchParams.set("test", String(++configImportId));
+  const environment = {
+    NODE_ENV: "production",
+    NEXT_PUBLIC_SUPABASE_URL: url,
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: key,
+  };
+  const originalValues = Object.keys(environment).map((name) => [name, process.env[name]]);
+  Object.assign(process.env, environment);
+  try {
+    return (await import(configUrl.href)).default;
+  } finally {
+    for (const [name, original] of originalValues) {
+      if (original === undefined) delete process.env[name];
+      else process.env[name] = original;
+    }
+  }
 }
 
 async function getConfiguredResponse(nextConfig, url) {
@@ -98,45 +108,39 @@ test("Next config applies the enforced security-header baseline to every route c
   }
 });
 
-test("enforced CSP contains only the exact required directives and Supabase origins", async () => {
-  const nextConfig = await loadNextConfig();
-  const response = await getConfiguredResponse(nextConfig, "/login");
-  const policy = response.headers.get("content-security-policy");
+test("enforced CSP permits only the required directives and configured Supabase origins", async (t) => {
+  const cases = [
+    { name: "anonymous without provider configuration", sources: [] },
+    { name: "incomplete provider configuration", url: "https://app-db.example", sources: [] },
+    {
+      name: "hosted provider",
+      url: "https://app-db.example",
+      key: "public-test-key",
+      sources: ["https://app-db.example", "wss://app-db.example"],
+    },
+    {
+      name: "local provider",
+      url: "http://127.0.0.1:54321",
+      key: "public-test-key",
+      sources: ["http://127.0.0.1:54321", "ws://127.0.0.1:54321"],
+    },
+  ];
 
-  assert.ok(policy, "enforced CSP header is required");
+  for (const { name, url, key, sources } of cases) {
+    await t.test(name, async () => {
+      const nextConfig = await loadNextConfig({ url, key });
+      const response = await getConfiguredResponse(nextConfig, "/login");
+      const policy = response.headers.get("content-security-policy");
+      const expected = expectedCspDirectives.map(([directive, values]) => [
+        directive,
+        directive === "connect-src" ? [...values, ...sources] : values,
+      ]);
 
-  const parsedDirectives = parseDirectives(policy);
-  const directiveNames = parsedDirectives.map(([name]) => name);
-  const directives = new Map(parsedDirectives);
-
-  assert.equal(
-    new Set(directiveNames).size,
-    directiveNames.length,
-    "CSP directives must not be duplicated",
-  );
-  assert.deepEqual(
-    [...directiveNames].sort(),
-    expectedCspDirectives.map(([name]) => name).sort(),
-    "CSP must not contain unexpected or omitted directives",
-  );
-
-  assert.deepEqual(directives.get("default-src"), ["'self'"]);
-  assert.deepEqual(directives.get("base-uri"), ["'self'"]);
-  assert.deepEqual(directives.get("object-src"), ["'none'"]);
-  assert.deepEqual(directives.get("frame-ancestors"), ["'none'"]);
-  assert.deepEqual(directives.get("form-action"), ["'self'"]);
-  assert.deepEqual(directives.get("script-src"), ["'self'", "'unsafe-inline'"]);
-  assert.deepEqual(directives.get("style-src"), ["'self'", "'unsafe-inline'"]);
-  assert.deepEqual(directives.get("img-src"), ["'self'", "data:", "blob:", "https:"]);
-  assert.deepEqual(directives.get("connect-src"), [
-    "'self'",
-    supabaseProjectOrigin,
-    supabaseRealtimeOrigin,
-  ]);
-  assert.deepEqual(directives.get("font-src"), ["'self'"]);
-  assert.equal(directives.has("report-uri"), false, "CSP must not configure report-uri");
-  assert.equal(directives.has("report-to"), false, "CSP must not configure report-to");
-  assert.equal(policy, expectedCsp, "CSP serialization must remain exact");
+      assert.ok(policy, "enforced CSP header is required");
+      assert.deepEqual(parseDirectives(policy), expected);
+      assert.equal(policy, expected.map(([directive, values]) => `${directive} ${values.join(" ")}`).join("; "));
+    });
+  }
 });
 
  test("authentication routes prohibit caching, indexing, and referrer disclosure", async () => {

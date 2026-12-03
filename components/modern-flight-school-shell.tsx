@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation";
 import { LogOut, Menu, PlaneTakeoff, UserRound, X } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { SiteFooter } from "@/components/site-footer";
+import { getResumeTarget } from "@/lib/progress-selectors";
+import { useProgress, useProgressStorageIssue } from "@/lib/progress-storage";
 import styles from "./modern-flight-school.module.css";
 
 const links = [
@@ -32,7 +34,14 @@ export function ModernFlightSchoolShell({ children }: { children: React.ReactNod
   const [menuOpen, setMenuOpen] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const { user, loading, progressSync, signOut } = useAuth();
-  const syncStatus = progressSync.status === "idle" ? null : progressSyncCopy[progressSync.status];
+  const progress = useProgress();
+  const browserStorageIssue = useProgressStorageIssue();
+  const learningTarget = !loading && progressSync.userId === (user?.id ?? null)
+    ? getResumeTarget(progress)
+    : null;
+  const syncStatus = browserStorageIssue || progressSync.status === "idle"
+    ? null
+    : progressSync.message ?? progressSyncCopy[progressSync.status];
 
   function handleSignOut() {
     setAuthError(null);
@@ -57,6 +66,9 @@ export function ModernFlightSchoolShell({ children }: { children: React.ReactNod
 
   return (
     <div className={styles.flightPage}>
+      <a href="#main-content" className={styles.skipLink} onClick={() => setMenuOpen(false)}>
+        Skip to main content
+      </a>
       <header className={`${styles.flightHeader} modern-flight-shell-header`} data-modern-flight-header>
         <div className={styles.flightHeaderInner}>
           <Link href="/" className={styles.flightBrand} onClick={() => setMenuOpen(false)}>
@@ -96,7 +108,9 @@ export function ModernFlightSchoolShell({ children }: { children: React.ReactNod
           </nav>
           <div className={styles.headerActions}>
             {authControls(styles.authControlsDesktop)}
-            <Link href="/modules/1" className={styles.headerCta}>Start learning</Link>
+            <Link href={learningTarget?.href ?? "/modules/1"} className={styles.headerCta}>
+              {learningTarget?.label ?? "Start learning"}
+            </Link>
           </div>
         </div>
         {user ? (
@@ -106,7 +120,9 @@ export function ModernFlightSchoolShell({ children }: { children: React.ReactNod
         ) : null}
         <p className={styles.navAuthStatus} aria-live="polite">{authError}</p>
       </header>
-      <main className={pathname === "/" ? undefined : styles.flightContent}>{children}</main>
+      <main id="main-content" tabIndex={-1} className={pathname === "/" ? undefined : styles.flightContent}>
+        {children}
+      </main>
       <SiteFooter />
     </div>
   );

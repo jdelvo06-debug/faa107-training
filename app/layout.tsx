@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AppShell } from "@/components/app-shell";
 import { AuthProvider } from "@/components/auth-provider";
+import { ProgressStorageNotice } from "@/components/progress-storage-notice";
 import { ServiceWorkerRegistration } from "@/components/service-worker-registration";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
@@ -39,7 +40,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body>
         <TooltipProvider>
           <AuthProvider>
-            <AppShell>{children}</AppShell>
+            <AppShell>
+              <ProgressStorageNotice />
+              {children}
+            </AppShell>
           </AuthProvider>
         </TooltipProvider>
         <ServiceWorkerRegistration />

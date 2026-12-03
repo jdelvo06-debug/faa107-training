@@ -2,10 +2,10 @@
 
 ## Current Status
 
-- **Last reconciled:** 2026-07-15
+- **Source reconciliation:** `f55ca34` records the earlier production snapshot in Git
 - **Production:** [faa107training.org](https://faa107training.org)
 - **Production/default branch:** `codex/faa107-training-platform`
-- **Deployed application commit:** `f4493c9`
+- **Active deployment:** verify the production Vercel deployment record for the running Git SHA
 - **Hosting:** Vercel
 - **Backend:** Supabase project `qbeioesktbpvdlgzrgsm`
 - **Auth:** email/password and Google OAuth are deployed; Apple Sign In is deferred
@@ -77,7 +77,7 @@ Deployment facts:
 
 ## Current Architecture
 
-- Next.js 15.5.20 App Router, React 18, TypeScript 5.9, Tailwind CSS, Radix/shadcn UI, and Framer Motion
+- Next.js 15.5.29 App Router, React 18, TypeScript 5.9, Tailwind CSS, Radix/shadcn UI, and Framer Motion
 - Supabase SSR/client helpers for auth and session refresh
 - Local synchronous storage funnel for learning UI, with canonical cache/merge/RPC/coordinator modules for authenticated sync
 - PostgreSQL RLS and security-definer RPCs with revision and reset-generation safeguards
@@ -88,12 +88,12 @@ Deployment facts:
 
 ## Completed Product Scope
 
-- 13-module curriculum, 250+ slides, quizzes, 61 flashcards, cram sheet, and 7/14-day study plans
+- 13-module curriculum with 118 slides, 82 module quiz questions, 68 flashcards, a cram sheet, and 7/14-day study plans
 - FAA-like timed practice exam plus broad practice drill
 - Exact-slide resume, weak-area links, progress dashboard, and resumable exam sessions
 - Responsive/mobile and accessibility remediation foundations
 - PWA install metadata/icons, SEO metadata, sitemap/robots, and iOS safe-area styling
-- Report-only browser security headers, governed FAA/eCFR content sources, and bundle-split course metadata
+- Enforced Content Security Policy for production builds, governed FAA/eCFR content sources, and bundle-split course metadata
 - Offline PWA foundation with safe fallback, cache versioning, and update-ready messaging
 - Email/password and Google sign-in
 - Local-first, user-isolated account progress sync with restore and reset

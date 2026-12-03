@@ -11,7 +11,7 @@
 ### Step-by-Step Process
 1. Obtain an FAA Tracking Number (FTN) via IACRA profile
 2. Schedule the knowledge test at an FAA-approved Knowledge Testing Center
-3. Pass the UAG exam (60 questions, 120 minutes, 70% to pass = 42/60 correct)
+3. Pass the UAG exam (60 scored questions and 5 unscored validation questions, 120 minutes, 70% to pass = 42/60 correct)
 4. Complete FAA Form 8710-13 in IACRA
 5. TSA background check → temporary certificate
 6. Permanent certificate mailed
@@ -41,16 +41,21 @@
 12. Maintenance and preflight inspection
 13. Operation at night
 
-### ACS Test Content Breakdown
+### Current UAG Test Content Breakdown
+
+The FAA directed applicants to the current UAG bulletin for test weights effective September 29, 2025. The Remote Pilot ACS remains a study reference.
 | Area | Topic | Percentage |
 |------|-------|------------|
-| I | Regulations | 15–25% |
-| II | Airspace Classification & Operating Requirements | 15–25% |
-| III | Weather | 11–16% |
-| IV | Loading & Performance | 7–11% |
-| V | Operations | 35–45% |
+| I | Regulations | 48% |
+| II | Airspace Classification & Operating Requirements | 20% |
+| III | Weather | 5% |
+| IV | Loading & Performance | 2% |
+| V | Operations | 25% |
 
 ### Key FAA Resources (Official PDFs)
+- UAG Applicant Information Bulletin: https://media.psiexams.com/faa/UAG_Information_Bulletin.pdf#page=4
+- FAA August 2025 testing advisory: https://www.faa.gov/training_testing/testing/community_advisory_August_2025.pdf#page=3
+- FAA November 2026 testing advisory (chart figures): https://www.faa.gov/training_testing/testing/November_2026_Special_Edition_ATCA.pdf#page=6
 - Airman Certification Standards (ACS) for UAS: https://www.faa.gov/sites/faa.gov/files/training_testing/testing/acs/uas_acs.pdf
 - Remote Pilot Study Guide: https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/remote_pilot_study_guide.pdf
 - Sample Questions and testing-supplement guidance: https://www.faa.gov/sites/faa.gov/files/training_testing/testing/test_questions/uag_questions.pdf

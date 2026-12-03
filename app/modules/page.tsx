@@ -15,7 +15,7 @@ export default function ModulesPage() {
         <Badge variant="sky">13-module path</Badge>
         <h1 className="mt-3 text-4xl font-bold tracking-normal">Course modules</h1>
         <p className="mt-2 max-w-3xl text-muted-foreground">
-          All 13 modules are fully built with slides, quizzes, and flashcards. Start from Module 1 or jump to any topic.
+          Start from Module 1 or jump to any topic. Open a lesson to find available quizzes and flashcards.
         </p>
       </div>
       <ModuleCardGrid />

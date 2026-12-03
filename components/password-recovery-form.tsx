@@ -21,7 +21,7 @@ export function PasswordRecoveryForm(props: RecoveryProps) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!ready || pending || complete) return;
+    if (!supabase || !ready || pending || complete) return;
     const fields = new FormData(event.currentTarget);
     setError(null);
     setPending(true);
@@ -55,7 +55,9 @@ export function PasswordRecoveryForm(props: RecoveryProps) {
             ? `Update the password for ${props.email ?? "your verified account"}.`
             : "Enter your account email to request a reset link. Keep this browser available to open the email link."}
         </p>
-        {!complete ? (
+        {!supabase ? (
+          <p role="status">Account access is unavailable on this instance.</p>
+        ) : !complete ? (
           <form method="post" className={styles.authForm} onSubmit={submit}>
             {isReset ? (
               <>

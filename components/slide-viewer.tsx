@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft, ArrowRight, Check, CircleCheckBig, ExternalLink, Layers, ListChecks, RotateCcw } from "lucide-react";
@@ -117,7 +117,11 @@ function BlockRenderer({ block }: { block: SlideContentBlock }) {
   return null;
 }
 
-export function SlideViewer({ courseModule }: { courseModule: Module }) {
+export function SlideViewer({ courseModule, hasFlashcards, hasQuiz }: {
+  courseModule: Module;
+  hasFlashcards: boolean;
+  hasQuiz: boolean;
+}) {
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState(1);
   const [restoredSession, setRestoredSession] = useState<string | null>(null);
@@ -131,18 +135,17 @@ export function SlideViewer({ courseModule }: { courseModule: Module }) {
   const isRestored = !loading && restoredSession === session;
   const shouldReduceMotion = useReducedMotion();
   const progress = useProgress();
-  const slide = courseModule.slides[Math.min(index, courseModule.slides.length - 1)];
-  const isFinalSlide = index === courseModule.slides.length - 1;
+  // Until the active bookmark is ready, render the public first slide without recording a visit.
+  const activeIndex = isRestored ? Math.min(index, courseModule.slides.length - 1) : 0;
+  const slide = courseModule.slides[activeIndex];
+  const isFinalSlide = activeIndex === courseModule.slides.length - 1;
   const moduleProgress = progress.modules[courseModule.id];
   const isModuleComplete = moduleProgress?.completed === true;
   const firstUnvisitedIndex = courseModule.slides.findIndex(
     (item) => !moduleProgress?.visitedSlideIds.includes(item.id)
   );
   const reviewRemainingIndex = firstUnvisitedIndex === -1 ? 0 : firstUnvisitedIndex;
-  const percent = useMemo(
-    () => Math.round(((index + 1) / courseModule.slides.length) * 100),
-    [index, courseModule.slides.length]
-  );
+  const percent = Math.round(((activeIndex + 1) / courseModule.slides.length) * 100);
   const lastVisitedId = useRef<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -182,6 +185,7 @@ export function SlideViewer({ courseModule }: { courseModule: Module }) {
   }, [canRestore, restoredSession, session, courseModule.id, courseModule.slides, user, isOnline]);
 
   const goToSlide = (nextIndex: number) => {
+    if (!isRestored) return;
     setDirection(nextIndex > index ? 1 : -1);
     setIndex(Math.min(courseModule.slides.length - 1, Math.max(0, nextIndex)));
   };
@@ -217,10 +221,6 @@ export function SlideViewer({ courseModule }: { courseModule: Module }) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isRestored, courseModule.slides.length]);
 
-  if (!isRestored) {
-    return <p role="status" className="p-6 text-slate-200">Loading your saved lesson position…</p>;
-  }
-
   return (
     <div ref={containerRef} tabIndex={0} className={`${styles.coursePage} grid gap-5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/50 rounded-lg`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -229,20 +229,26 @@ export function SlideViewer({ courseModule }: { courseModule: Module }) {
           <h1 className="mt-3 text-3xl font-bold tracking-normal sm:text-4xl">{courseModule.title}</h1>
           <p className="mt-2 max-w-2xl text-muted-foreground">{courseModule.description}</p>
         </div>
-        <div className="flex gap-2">
-          <Button asChild variant="outline">
-            <Link href={`/modules/${courseModule.id}/flashcards`}>
-              <RotateCcw className="h-4 w-4" />
-              Flashcards
-            </Link>
-          </Button>
-          <Button asChild>
-            <Link href={`/modules/${courseModule.id}/quiz`}>
-              <ListChecks className="h-4 w-4" />
-              Quiz
-            </Link>
-          </Button>
-        </div>
+        {hasFlashcards || hasQuiz ? (
+          <div className="flex gap-2">
+            {hasFlashcards ? (
+              <Button asChild variant="outline">
+                <Link href={`/modules/${courseModule.id}/flashcards`}>
+                  <RotateCcw className="h-4 w-4" />
+                  Flashcards
+                </Link>
+              </Button>
+            ) : null}
+            {hasQuiz ? (
+              <Button asChild>
+                <Link href={`/modules/${courseModule.id}/quiz`}>
+                  <ListChecks className="h-4 w-4" />
+                  Quiz
+                </Link>
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       <Card className="overflow-hidden border-white/10 bg-aviation-panel shadow-cockpit">
@@ -250,14 +256,17 @@ export function SlideViewer({ courseModule }: { courseModule: Module }) {
           <div className="border-b border-white/10 bg-white/[0.03] p-4">
             <div className="mb-2 flex items-center justify-between gap-3 text-sm text-slate-300">
               <span>
-                Slide {index + 1} of {courseModule.slides.length}
+                Slide {activeIndex + 1} of {courseModule.slides.length}
               </span>
               <span>{percent}% through module</span>
             </div>
             <Progress value={percent} className="bg-white/10" aria-label="Module lesson progress" />
+            {!isRestored ? (
+              <p role="status" className="mt-2 text-sm text-muted-foreground">Loading your saved lesson position…</p>
+            ) : null}
           </div>
           <div className="relative min-h-[540px] overflow-hidden">
-            <AnimatePresence mode="wait" initial={false} custom={direction}>
+            <AnimatePresence key={isRestored ? session : "preview"} mode="wait" initial={false} custom={direction}>
               <motion.article
                 key={slide.id}
                 custom={direction}
@@ -296,7 +305,7 @@ export function SlideViewer({ courseModule }: { courseModule: Module }) {
                     ))}
                   </div>
                 ) : null}
-                {isFinalSlide && isModuleComplete ? (
+                {isRestored && isFinalSlide && isModuleComplete ? (
                   <section className={styles.moduleCompletion} aria-labelledby="module-completion-heading">
                     <CircleCheckBig aria-hidden="true" />
                     <div>
@@ -323,7 +332,7 @@ export function SlideViewer({ courseModule }: { courseModule: Module }) {
                     </div>
                   </section>
                 ) : null}
-                {isFinalSlide && !isModuleComplete ? (
+                {isRestored && isFinalSlide && !isModuleComplete ? (
                   <section
                     className={`${styles.moduleCompletion} ${styles.moduleCompletionPending}`}
                     aria-labelledby="module-review-heading"
@@ -351,7 +360,7 @@ export function SlideViewer({ courseModule }: { courseModule: Module }) {
             </AnimatePresence>
           </div>
           <div className="flex flex-col gap-3 border-t border-white/10 p-4 sm:flex-row sm:items-center sm:justify-between">
-            <Button variant="outline" disabled={index === 0} onClick={() => goToSlide(index - 1)}>
+            <Button variant="outline" disabled={!isRestored || activeIndex === 0} onClick={() => goToSlide(index - 1)}>
               <ArrowLeft className="h-4 w-4" />
               Previous
             </Button>
@@ -360,15 +369,16 @@ export function SlideViewer({ courseModule }: { courseModule: Module }) {
                 <button
                   key={item.id}
                   aria-label={`Go to slide ${slideIndex + 1}`}
+                  disabled={!isRestored}
                   onClick={() => goToSlide(slideIndex)}
-                  className={`relative h-2.5 w-8 rounded-full transition-colors after:absolute after:left-1/2 after:top-1/2 after:h-11 after:w-11 after:-translate-x-1/2 after:-translate-y-1/2 after:content-[''] ${slideIndex === index ? "bg-primary" : "bg-white/20 hover:bg-white/35"}`}
+                  className={`relative h-2.5 w-8 rounded-full transition-colors after:absolute after:left-1/2 after:top-1/2 after:h-11 after:w-11 after:-translate-x-1/2 after:-translate-y-1/2 after:content-[''] ${slideIndex === activeIndex ? "bg-primary" : "bg-white/20 hover:bg-white/35"}`}
                 />
               ))}
             </div>
             {isFinalSlide ? (
               <span className="hidden w-[88px] sm:block" aria-hidden="true" />
             ) : (
-              <Button onClick={() => goToSlide(index + 1)}>
+              <Button disabled={!isRestored} onClick={() => goToSlide(index + 1)}>
                 Next
                 <ArrowRight className="h-4 w-4" />
               </Button>

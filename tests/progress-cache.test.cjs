@@ -286,6 +286,158 @@ test("unsynced markers are owner-scoped and preserve bigint-safe generation meta
   assert.equal(readUnsyncedMarker(storage, USER_A), null);
 });
 
+test("unavailable browser storage keeps learner actions usable and signals a failed save", () => {
+  const originalWindow = global.window;
+  const learner = loadTypeScriptModule("lib/progress-storage");
+  const values = new Map();
+  const events = [];
+  let blocked = true;
+  let full = false;
+  global.window = {
+    get localStorage() {
+      if (blocked) throw new DOMException("Storage blocked", "SecurityError");
+      return {
+        getItem: (key) => values.get(key) ?? null,
+        setItem(key, value) {
+          if (full) throw new DOMException("Storage full", "QuotaExceededError");
+          values.set(key, value);
+        },
+        removeItem: (key) => values.delete(key),
+      };
+    },
+    dispatchEvent: (event) => events.push(event.type),
+  };
+  let notifications = 0;
+  const unsubscribe = learner.subscribeProgressWrites(() => { notifications++; });
+  try {
+    assert.equal(learner.getProgressStorageIssue(), "unavailable", "a failed read is visible before a save");
+    assert.doesNotThrow(() => learner.markSlideVisited("1", "m1-1", 8));
+    assert.equal(learner.getProgressStorageIssue(), "unavailable");
+    blocked = false;
+    assert.equal(learner.saveProgress(progressWithSlide("m1-1")), true);
+    assert.equal(learner.getProgressStorageIssue(), null);
+    full = true;
+    assert.doesNotThrow(() => learner.reviewFlashcard({ id: "fc-1-ftn", moduleId: "1" }, true));
+    assert.equal(learner.getProgressStorageIssue(), "unavailable");
+    assert.deepEqual(learner.getProgress().modules["1"].visitedSlideIds, ["m1-1"]);
+    assert.equal(notifications, 1, "failed writes must not trigger cloud sync");
+    assert.ok(events.includes("faa107-progress-storage"));
+  } finally {
+    unsubscribe();
+    full = false;
+    blocked = false;
+    learner.saveProgress(emptyProgress());
+    global.window = originalWindow;
+  }
+});
+
+test("corrupt owner or guest data stays intact and switching accounts clears the storage warning", () => {
+  const originalWindow = global.window;
+  const learner = loadTypeScriptModule("lib/progress-storage");
+  const storage = new MemoryStorage();
+  global.window = { localStorage: storage, dispatchEvent: () => true };
+  const guestKey = "faa107-progress-v1";
+  const ownerKey = `${guestKey}:${USER_A}`;
+  try {
+    storage.setItem(guestKey, '{"version":1,"modules":{"1":{"visitedSlideIds":123}}}');
+    assert.equal(learner.getProgressStorageIssue(), "unreadable", "a corrupt cache is visible before a save");
+    assert.doesNotThrow(() => learner.markSlideVisited("1", "m1-1", 8));
+    assert.equal(learner.getProgressStorageIssue(), "unreadable");
+    assert.equal(storage.getItem(guestKey), '{"version":1,"modules":{"1":{"visitedSlideIds":123}}}');
+    learner.setProgressOwner(USER_A);
+    assert.equal(learner.getProgressStorageIssue(), null);
+    storage.setItem(ownerKey, "{broken");
+    assert.equal(learner.saveProgress(progressWithSlide("m1-1")), false);
+    assert.equal(learner.getProgressStorageIssue(), "unreadable");
+    assert.equal(storage.getItem(ownerKey), "{broken");
+    learner.setProgressOwner(USER_B);
+    assert.equal(learner.getProgressStorageIssue(), null);
+    assert.equal(learner.saveProgress(progressWithSlide("m1-1")), true);
+    assert.equal(storage.getItem(ownerKey), "{broken");
+  } finally {
+    learner.setProgressOwner(null);
+    global.window = originalWindow;
+  }
+});
+
+test("failed exam completion or guest reset preserves the saved exam draft", () => {
+  const originalWindow = global.window;
+  const learner = loadTypeScriptModule("lib/progress-storage");
+  const storage = new MemoryStorage();
+  const setItem = storage.setItem.bind(storage);
+  let full = false;
+  storage.setItem = (key, value) => {
+    if (full) throw new DOMException("Storage full", "QuotaExceededError");
+    setItem(key, value);
+  };
+  global.window = { localStorage: storage, dispatchEvent: () => true };
+  try {
+    learner.setProgressOwner(null);
+    const draft = learner.createExamDraft(null);
+    assert.equal(learner.saveActiveExamSession({ version: 1 }, draft, true), "saved");
+    full = true;
+    assert.deepEqual(learner.completeExamAttempt({ score: 0, total: 1, passed: false, topicScores: {}, flaggedCount: 0 }, draft), {
+      persisted: false,
+      activeSessionCleared: false,
+    });
+    assert.equal(learner.resetProgress(), false);
+    assert.equal(learner.getActiveExamDraftId(null), draft.id);
+  } finally {
+    full = false;
+    learner.saveProgress(emptyProgress());
+    global.window = originalWindow;
+  }
+});
+
+test("a server-confirmed reset hides the previous cache and blocks its draft while storage catches up", () => {
+  const originalWindow = global.window;
+  const learner = loadTypeScriptModule("lib/progress-storage");
+  const owner = "33333333-3333-4333-8333-333333333333";
+  const accountKey = `faa107-progress-v1:${owner}`;
+  const old = progressWithSlide("m1-1");
+  const nextGeneration = "99999999-9999-4999-8999-999999999999";
+  const oldRaw = JSON.stringify({ envelopeVersion: 1, progress: old, baseProgress: old, resetGeneration: GENERATION, resetEpoch: "0", revision: "2" });
+  const storage = new MemoryStorage({ [accountKey]: oldRaw });
+  global.window = { localStorage: storage, dispatchEvent: () => true };
+  try {
+    learner.setProgressOwner(owner);
+    const draft = learner.createExamDraft(owner);
+    assert.equal(learner.saveActiveExamSession({ version: 1 }, draft, true), "saved");
+    learner.rememberConfirmedProgressReset(owner, nextGeneration, "1");
+    assert.equal(learner.getActiveExamDraftId(owner), null);
+    assert.deepEqual(learner.getProgress().modules, {});
+    assert.equal(learner.saveProgress(progressWithSlide("m1-2")), false);
+    assert.equal(storage.getItem(accountKey), oldRaw);
+    storage.setItem(accountKey, JSON.stringify({ envelopeVersion: 1, progress: emptyProgress(), baseProgress: emptyProgress(), resetGeneration: nextGeneration, resetEpoch: "1", revision: "3" }));
+    assert.equal(learner.saveProgress(progressWithSlide("m1-2")), true);
+    assert.equal(learner.getProgress().modules["1"].lastSlideId, "m1-2");
+  } finally {
+    learner.setProgressOwner(null);
+    global.window = originalWindow;
+  }
+});
+
+test("saving one exam attempt remains idempotent if the browser cannot remove the completed draft", () => {
+  const originalWindow = global.window;
+  const learner = loadTypeScriptModule("lib/progress-storage");
+  const storage = new MemoryStorage();
+  storage.removeItem = () => { throw new DOMException("Storage blocked", "SecurityError"); };
+  global.window = { localStorage: storage, dispatchEvent: () => true };
+  try {
+    learner.setProgressOwner(null);
+    const draft = learner.createExamDraft(null);
+    assert.equal(learner.saveActiveExamSession({ version: 1 }, draft, true), "saved");
+    const result = { score: 0, total: 1, passed: false, topicScores: {}, flaggedCount: 0 };
+    for (let retry = 0; retry < 2; retry++) {
+      assert.deepEqual(learner.completeExamAttempt(result, draft), { persisted: true, activeSessionCleared: false });
+    }
+    assert.deepEqual(learner.getProgress().examAttempts.map((attempt) => attempt.id), [draft.id]);
+    assert.equal(learner.getActiveExamSession([]), null);
+  } finally {
+    global.window = originalWindow;
+  }
+});
+
 test("the synchronous progress funnel preserves anonymous behavior and authenticated envelope metadata", () => {
   const originalWindow = global.window;
   const storage = new MemoryStorage();

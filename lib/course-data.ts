@@ -1,8 +1,9 @@
 import type { Module } from "@/lib/types";
-import { ACS_TOPIC_WEIGHTS, FAA_UAS_ACS_SOURCE } from "@/lib/acs-weights";
+import { UAG_TOPIC_WEIGHTS, FAA_UAS_ACS_SOURCE, UAG_BLUEPRINT_SOURCE } from "@/lib/acs-weights";
 import { RIDGWAY_CHART } from "@/lib/question-figures";
 import {
   GOVERNED_FACTS,
+  MAXIMUM_ELEVATION_FIGURE_SUMMARY,
   MTR_NUMBERING_SUMMARY,
   NIGHT_LIGHTING_SUMMARY,
   NIGHT_TRAINING_REQUIREMENT,
@@ -19,6 +20,7 @@ import {
   SAFETY_EVENT_REPORTING_SUMMARY,
   SMALL_UAS_WEIGHT_SUMMARY,
   UAG_AGE_SUMMARY,
+  UAG_QUESTION_COUNT_SUMMARY,
   UAG_PASSING_REPORT_SUMMARY,
   UAG_RETEST_SUMMARY,
   describeCloudCeilingLimit,
@@ -65,6 +67,11 @@ const airportAirspaceSource = {
   href: OFFICIAL_REGULATORY_SOURCES.controlledAirspace.url,
 };
 
+const maintenanceSources = [
+  OFFICIAL_REGULATORY_SOURCES.conditionForSafeOperation,
+  OFFICIAL_REGULATORY_SOURCES.faaMaintenanceGuidance,
+].map(({ title, url }) => ({ label: title, href: url }));
+
 const faaTfrSource = {
   label: "FAA: Temporary Flight Restrictions",
   href: "https://tfr.faa.gov/"
@@ -97,12 +104,32 @@ const faaSampleQuestionsSource = {
 
 const aimControlledAirspaceSource = {
   label: "FAA AIM 3-2: Controlled Airspace",
-  href: "https://www.faa.gov/Air_traffic/publications/atpubs/aim_html/chap3_section_2.html"
+  href: OFFICIAL_REGULATORY_SOURCES.aimClassC.url
 };
 
 const aimMilitaryRoutesSource = {
-  label: "FAA AIM 3-5-2: Military Training Routes",
-  href: "https://www.faa.gov/Air_traffic/publications/atpubs/aim_html/chap3_section_5.html"
+  label: OFFICIAL_REGULATORY_SOURCES.aimMilitaryRoutes.title,
+  href: OFFICIAL_REGULATORY_SOURCES.aimMilitaryRoutes.url
+};
+
+const faaWeatherHandbookSource = {
+  label: "FAA Aviation Weather Handbook (FAA-H-8083-28B)",
+  href: "https://www.faa.gov/regulationspolicies/handbooksmanuals/aviation/faa-h-8083-28b-aviation-weather-handbook",
+};
+
+const graphicalForecastSource = {
+  label: "NOAA Aviation Weather Center: Graphical Forecasts for Aviation",
+  href: "https://aviationweather.gov/gfa/",
+};
+
+const faaAeromedicalSource = {
+  label: OFFICIAL_REGULATORY_SOURCES.nightVisionGuidance.title,
+  href: OFFICIAL_REGULATORY_SOURCES.nightVisionGuidance.url,
+};
+
+const faaDecisionMakingSource = {
+  label: "FAA Pilot’s Handbook of Aeronautical Knowledge, Chapter 2: Aeronautical Decision-Making",
+  href: "https://www.faa.gov/regulationspolicies/handbooksmanuals/aviation/phak/chapter-2-aeronautical-decision-making",
 };
 
 const aimRunwayMarkingsSource = {
@@ -121,8 +148,8 @@ const ecfrVlosSource = {
 };
 
 const ecfrNightOpsSource = {
-  label: "eCFR: 14 CFR § 107.29 Operation at Night",
-  href: "https://www.ecfr.gov/current/title-14/part-107/section-107.29"
+  label: OFFICIAL_REGULATORY_SOURCES.nightOperations.title,
+  href: OFFICIAL_REGULATORY_SOURCES.nightOperations.url
 };
 
 const moduleBlueprints = [
@@ -220,6 +247,7 @@ const moduleBlueprints = [
           faaPilotSource,
           { label: OFFICIAL_REGULATORY_SOURCES.remotePilotEligibility.title, href: OFFICIAL_REGULATORY_SOURCES.remotePilotEligibility.url },
           { label: OFFICIAL_REGULATORY_SOURCES.remotePilotIssuance.title, href: OFFICIAL_REGULATORY_SOURCES.remotePilotIssuance.url },
+          UAG_BLUEPRINT_SOURCE,
           { label: OFFICIAL_REGULATORY_SOURCES.uagTestingMatrix.title, href: OFFICIAL_REGULATORY_SOURCES.uagTestingMatrix.url }
         ]
       },
@@ -258,7 +286,7 @@ const moduleBlueprints = [
             headers: ["Exam item", "Value"],
             rows: [
               ["Test code", "UAG - Unmanned Aircraft General - Small"],
-              ["Questions", `${GOVERNED_FACTS.acsWeighting.totalQuestions} multiple-choice questions`],
+              ["Questions", UAG_QUESTION_COUNT_SUMMARY],
               ["Time", `${GOVERNED_FACTS.acsWeighting.testingTimeMinutes} minutes`],
               ["Passing score", "70 percent"],
               ["Minimum correct", "42 of 60"]
@@ -283,6 +311,7 @@ const moduleBlueprints = [
           }
         ],
         sources: [
+          UAG_BLUEPRINT_SOURCE,
           { label: OFFICIAL_REGULATORY_SOURCES.uagTestingMatrix.title, href: OFFICIAL_REGULATORY_SOURCES.uagTestingMatrix.url },
           { label: OFFICIAL_REGULATORY_SOURCES.knowledgeTestRetesting.title, href: OFFICIAL_REGULATORY_SOURCES.knowledgeTestRetesting.url },
           { label: OFFICIAL_REGULATORY_SOURCES.knowledgeTestingOrder.title, href: OFFICIAL_REGULATORY_SOURCES.knowledgeTestingOrder.url }
@@ -374,13 +403,18 @@ const moduleBlueprints = [
             type: "bullets",
             items: [
               `Small UAS must be ${SMALL_UAS_WEIGHT_SUMMARY.toLowerCase()}.`,
-              "The remote pilot certificate must be available during operations.",
+              GOVERNED_FACTS.certificateAndWaivers.inspection,
+              GOVERNED_FACTS.certificateAndWaivers.faaInspection,
+              GOVERNED_FACTS.certificateAndWaivers.addressChange,
               "The remote pilot is responsible for the safety of the operation.",
               "Operations outside normal limitations require a waiver or authorization where applicable."
             ]
           }
         ],
-        sources: [faaCommercialSource]
+        sources: [
+          { label: OFFICIAL_REGULATORY_SOURCES.certificateInspection.title, href: OFFICIAL_REGULATORY_SOURCES.certificateInspection.url },
+          { label: OFFICIAL_REGULATORY_SOURCES.certificateAddressChange.title, href: OFFICIAL_REGULATORY_SOURCES.certificateAddressChange.url },
+        ]
       },
       {
         id: "m2-2",
@@ -394,6 +428,7 @@ const moduleBlueprints = [
               "All drones operated under Part 107 must be registered, regardless of weight.",
               "The 0.55-pound threshold is a limited exception for recreational operations, not Part 107.",
               "Part 107 registration is tied to each aircraft, not one number for every drone.",
+              GOVERNED_FACTS.registration.marking,
               `Registration is valid for ${GOVERNED_FACTS.registration.validityYears} years.`
             ]
           },
@@ -405,9 +440,10 @@ const moduleBlueprints = [
         ],
         sources: [
           {
-            label: "FAA: Drone Registration Requirements",
-            href: "https://www.faa.gov/faq/do-i-need-register-my-drone-and-if-so-how-do-i-register"
-          }
+            label: OFFICIAL_REGULATORY_SOURCES.registration.title,
+            href: OFFICIAL_REGULATORY_SOURCES.registration.url,
+          },
+          { label: OFFICIAL_REGULATORY_SOURCES.registrationMarking.title, href: OFFICIAL_REGULATORY_SOURCES.registrationMarking.url },
         ]
       },
       {
@@ -503,7 +539,6 @@ const moduleBlueprints = [
               "Part 107 pilots may fly at night without a waiver when rule requirements are met.",
               NIGHT_TRAINING_REQUIREMENT,
               NIGHT_LIGHTING_SUMMARY,
-              "Outside Alaska, civil twilight covers the 30 minutes before official sunrise and the 30 minutes after official sunset. In Alaska, use the Air Almanac definition.",
               GOVERNED_FACTS.airspaceWeather.authorizationSummary
             ]
           }
@@ -645,13 +680,26 @@ const moduleBlueprints = [
           {
             type: "bullets",
             items: [
-              "Examples include BVLOS, multiple small UAS, some moving vehicle operations, and operating beyond normal limits.",
-              "The application must explain hazards, mitigations, personnel, aircraft, location, and procedures.",
-              "Airspace authorization remains separate from operational waivers."
+              GOVERNED_FACTS.certificateAndWaivers.waiverPolicy,
+              GOVERNED_FACTS.certificateAndWaivers.waiverLimits,
+              "The FAA also has a separate airspace authorization process under § 107.41."
+            ]
+          },
+          {
+            type: "table",
+            headers: ["Section", "Provision eligible for a Part 107 waiver"],
+            rows: [
+              ["§§ 107.25 and 107.31", "Operation from a moving vehicle or aircraft, and visual line of sight. The paid carriage restriction above applies to both."],
+              ["§§ 107.29(a)(2) and (b), 107.33, and 107.35", "Anti-collision lighting at night and during civil twilight, visual observers, and operating multiple small UAS."],
+              ["§§ 107.37(a), 107.39, 107.41, 107.51, and 107.145", "Yielding right of way, flight over people, operation in certain airspace, operating limitations, and flight over people in moving vehicles."],
             ]
           }
         ],
-        sources: [faaWaiverSource]
+        sources: [
+          faaWaiverSource,
+          { label: OFFICIAL_REGULATORY_SOURCES.waiverPolicy.title, href: OFFICIAL_REGULATORY_SOURCES.waiverPolicy.url },
+          { label: OFFICIAL_REGULATORY_SOURCES.waiverEligibility.title, href: OFFICIAL_REGULATORY_SOURCES.waiverEligibility.url },
+        ]
       }
     ]
   },
@@ -678,7 +726,7 @@ const moduleBlueprints = [
               "Controlled airspace includes Classes A, B, C, D, and E. Part 107 authorization requirements are a separate question.",
               "Uncontrolled airspace: Class G — no ATC services, often your best bet for drone operations.",
               "Most Part 107 pilots fly in Class G most of the time. Authorization opens up the rest.",
-              "Flying in controlled airspace without authorization can result in enforcement action."
+              "Flying without authorization where § 107.41 requires it can result in enforcement action."
             ]
           },
           {
@@ -687,7 +735,7 @@ const moduleBlueprints = [
             text: GOVERNED_FACTS.airspaceWeather.authorizationSummary
           }
         ],
-        sources: [faaAirspaceSource]
+        sources: [aimControlledAirspaceSource, airportAirspaceSource]
       },
       {
         id: "m3-2",
@@ -706,16 +754,22 @@ const moduleBlueprints = [
               ["Top altitude", "Typically 10,000 ft MSL"],
               ["Manned-aircraft entry", "ATC clearance required"],
               ["Part 107 authorization", "Required — LAANC or manual FAA authorization"],
-              ["Equipment", "Mode C transponder and two-way radio for manned aircraft"]
+              ["Equipment", "Two-way radio, transponder with altitude reporting, and ADS-B Out generally apply to crewed aircraft entering Class B under Part 91."]
             ]
           },
           {
             type: "callout",
             title: "Drone reality",
-            text: "Class B authorization for drones is restrictive. Most pilots avoid it unless they have a specific operational need and a solid LAANC approval in hand."
+            text: "Obtain prior FAA authorization for Part 107 flights in Class B. Part 107 prohibits transmitting ADS-B Out or operating a transponder unless the FAA Administrator authorizes it. Remote ID is a separate requirement."
           }
         ],
-        sources: [faaAirspaceSource, faaSuasSource]
+        sources: [
+          aimControlledAirspaceSource,
+          { label: "eCFR: 14 CFR § 91.225 ADS-B Out equipment and use", href: "https://www.ecfr.gov/current/title-14/section-91.225" },
+          { label: "eCFR: 14 CFR § 107.52 Transponder prohibition", href: "https://www.ecfr.gov/current/title-14/section-107.52" },
+          { label: "eCFR: 14 CFR § 107.53 ADS-B Out prohibition", href: "https://www.ecfr.gov/current/title-14/section-107.53" },
+          airportAirspaceSource,
+        ]
       },
       {
         id: "m3-3",
@@ -1071,7 +1125,7 @@ const moduleBlueprints = [
         blocks: [
           {
             type: "paragraph",
-            text: "Maximum Elevation Figures (MEFs) are large blue numbers inside each quadrangle on a sectional chart. They show the highest elevation — terrain or obstacle — within that area, rounded up for safety."
+            text: MAXIMUM_ELEVATION_FIGURE_SUMMARY
           },
           {
             type: "image",
@@ -1157,7 +1211,8 @@ const moduleBlueprints = [
               ["Blue airport symbol", "Towered airport"],
               ["Magenta airport symbol", "Non-towered airport"],
               ["Open circle (public-use landplane)", OPEN_CIRCLE_AIRPORT_SYMBOL],
-              ["Tick marks", "Fuel/services available"],
+              ["Filled circle with runway pattern", "Public-use airport with a hard-surfaced runway from 1,500 to 8,069 ft."],
+              ["Tick marks", "Fuel available. Check the Chart Supplement for services."],
               ["Heliport symbol", "Helicopter landing area — expect low-level traffic"]
             ]
           },
@@ -1437,7 +1492,7 @@ const moduleBlueprints = [
           },
           {
             type: "image",
-            src: "/images/charts/airport-beacons.png",
+            src: "/images/charts/obstacle-symbols.png",
             alt: "FAA Chart Users' Guide airport beacon symbols and isolated location markers",
             caption: "FAA Chart Users' Guide — airport beacon symbols. Rotating beacons help identify airports at night. Green/white = civilian land airport."
           },
@@ -1447,7 +1502,11 @@ const moduleBlueprints = [
             text: "Your anti-collision light must be visible for 3 SM. Airport beacons are not just landmarks — they mean an airport is nearby. Plan accordingly."
           }
         ],
-        sources: [faaSuasSource]
+        sources: [
+          { label: "FAA AIM 2-1: Airport Lighting Aids", href: "https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap2_section_1.html" },
+          faaSuasSource,
+          ecfrNightOpsSource,
+        ]
       },
       {
         id: "m5-7",
@@ -1501,7 +1560,10 @@ const moduleBlueprints = [
             text: "If you need to access controlled airport property for a drone operation, coordinate with the airport manager and ATC in advance. Never drive onto a movement area without clearance."
           }
         ],
-        sources: [faaSuasSource]
+        sources: [
+          { label: "FAA AIM 2-3: Airport Marking Aids and Signs", href: aimRunwayMarkingsSource.href },
+          ...airportTrafficSources,
+        ]
       },
       {
         id: "m5-9",
@@ -1580,7 +1642,7 @@ const moduleBlueprints = [
               ["AWOS/ASOS", "Automated weather stations at airports — real-time data and broadcast"],
               ["ATIS", "Automatic Terminal Information Service — towered airport conditions, updated hourly"],
               ["1800wxbrief.com", "FAA-contracted online weather briefing service for pilots"],
-              ["Area Forecast", "Regional weather outlook covering larger geographic areas"]
+              ["Graphical Forecasts for Aviation (GFA)", "Regional forecasts for clouds, visibility, winds, and hazards. GFA replaced the text Area Forecast for the contiguous United States."]
             ]
           },
           {
@@ -1595,7 +1657,7 @@ const moduleBlueprints = [
             text: "You must check weather sources before flight. Part 107 requires at least 3 SM visibility. If conditions deteriorate during flight, you must land safely."
           }
         ],
-        sources: [faaAirspaceSource, faaSuasSource]
+        sources: [faaWeatherHandbookSource, graphicalForecastSource, faaSuasSource, ecfrOperatingLimitsSource]
       },
       {
         id: "m6-2",
@@ -1643,7 +1705,7 @@ const moduleBlueprints = [
               "TAFs use date/time groups (e.g., 0606/0706 = 6th at 06Z to 7th at 06Z).",
               "\"FM\" = from (abrupt change), \"BECMG\" = becoming (gradual change), \"TEMPO\" = temporary fluctuation.",
               "\"PROB30\" = 30% probability of a condition. Low probability, but still worth noting.",
-              "Pay attention to forecast visibility and ceiling. If either drops below Part 107 minimums, plan adjustments.",
+              "Use forecast visibility and all cloud layers to plan. At the site, confirm visibility from the control station and the aircraft’s clearance from every cloud, including few or scattered layers.",
               "TAF amendments (AMD) mean the forecast changed significantly — check the amended version."
             ]
           },
@@ -1653,7 +1715,7 @@ const moduleBlueprints = [
             text: "A TAF that shows deterioration in the afternoon means plan your flight for the morning. Don't fight the forecast — work with it."
           }
         ],
-        sources: [faaSuasSource]
+        sources: [faaWeatherHandbookSource]
       },
       {
         id: "m6-4",
@@ -1662,7 +1724,7 @@ const moduleBlueprints = [
         blocks: [
           {
             type: "paragraph",
-            text: "In a METAR or TAF, wind direction is where the wind comes from and is given in degrees true. Speed is in knots. For example, 24012KT means wind from 240° true at 12 knots. A tower’s runway wind is given in degrees magnetic."
+            text: "In a METAR or TAF, wind direction is where the wind comes from and is given in degrees true. Speed is in knots. For example, 24012KT means wind from 240° true at 12 knots. Tower runway wind and ATIS, ASOS, and AWOS voice broadcasts use magnetic north."
           },
           {
             type: "table",
@@ -1747,7 +1809,7 @@ const moduleBlueprints = [
             text: "If you cannot clearly see an object 3 SM away, you cannot legally fly. Don't guess — use METAR data or visibility sensors."
           }
         ],
-        sources: [faaSuasSource]
+        sources: [faaWeatherHandbookSource, ecfrOperatingLimitsSource]
       },
       {
         id: "m6-7",
@@ -1774,7 +1836,7 @@ const moduleBlueprints = [
             text: "The FAA loves asking what combination creates the highest density altitude. Answer: high temperature, high elevation, high humidity. Every time."
           }
         ],
-        sources: [faaSuasSource]
+        sources: [faaWeatherHandbookSource]
       },
       {
         id: "m6-8",
@@ -1801,7 +1863,7 @@ const moduleBlueprints = [
             text: "If fog is forecast to clear by 10 AM, do not launch at 8 AM hoping it will clear early. Wait for actual conditions — not forecast conditions — to meet Part 107 minimums."
           }
         ],
-        sources: [faaSuasSource]
+        sources: [faaWeatherHandbookSource]
       },
       {
         id: "m6-9",
@@ -1836,7 +1898,7 @@ const moduleBlueprints = [
             text: "There is no safe distance from a thunderstorm for a small UAS. If storms are in the area, cancel or delay the flight."
           }
         ],
-        sources: [faaSuasSource]
+        sources: [faaWeatherHandbookSource]
       },
       {
         id: "m6-10",
@@ -1849,7 +1911,7 @@ const moduleBlueprints = [
             items: [
               "Check METARs for the operating area and nearest airport — note visibility, wind, ceiling, temperature.",
               "Check TAFs for the operating period — look for deterioration trends.",
-              "Check area forecasts and convective outlooks for thunderstorm potential.",
+              "Check the Graphical Forecasts for Aviation and convective outlooks for thunderstorm potential.",
               "Check NOTAMs for any weather-related restrictions or equipment outages.",
               "Calculate density altitude if operating above 1,000 ft MSL or in high temperatures.",
               "Make the go/no-go decision: if any parameter violates Part 107 minimums, no-go."
@@ -1861,7 +1923,7 @@ const moduleBlueprints = [
             text: "A written weather briefing takes 5 minutes. Defending a violation to the FAA takes months. The math is simple."
           }
         ],
-        sources: [faaSuasSource, faaAirspaceSource]
+        sources: [faaWeatherHandbookSource, graphicalForecastSource, ecfrPreflightSource]
       }
     ]
   },
@@ -1899,7 +1961,7 @@ const moduleBlueprints = [
             text: "A written checklist or preflight log can help you catch missed steps and record your decisions. Section 107.49 does not require a written log."
           }
         ],
-        sources: [ecfrPreflightSource, faaCommercialSource]
+        sources: [ecfrPreflightSource]
       },
       {
         id: "m7-2",
@@ -1930,7 +1992,7 @@ const moduleBlueprints = [
             ]
           }
         ],
-        sources: [ecfrPreflightSource, faaCommercialSource]
+        sources: [ecfrPreflightSource]
       },
       {
         id: "m7-3",
@@ -1944,15 +2006,15 @@ const moduleBlueprints = [
           {
             type: "callout",
             title: "Check the center of gravity (CG)",
-            text: `${GOVERNED_FACTS.loadingPerformance.balance} A payload mounted off-center or allowed to shift can move the CG and reduce stability or control margin even when total weight is within limits. A multirotor may need unequal motor thrust just to hold a level attitude.`
+            text: `${GOVERNED_FACTS.loadingPerformance.balance} A payload mounted off-center or allowed to shift can move the CG and reduce stability or control margin even when total weight is within limits. A multirotor may need unequal motor thrust just to hold level when a payload creates a lateral imbalance. A forward CG generally improves a conventional fixed-wing aircraft’s pitch stability but may raise stall speed and increase trim drag in cruise. An aft CG reduces pitch stability and can make stall recovery harder.`
           },
           {
             type: "table",
             headers: ["Performance factor", "How it affects flight"],
             rows: [
               ["Payload weight", "More weight = shorter flight time, slower climb, reduced maneuverability"],
-              ["Battery temperature", "Cold batteries deliver less power — keep batteries warm pre-flight in winter"],
-              ["Altitude / density altitude", "Thinner air reduces thrust and cooling — expect shorter endurance"],
+              ["Battery temperature", "Cold can reduce available power and endurance. Follow the manufacturer’s charging and flight temperature limits."],
+              ["Altitude / density altitude", "Lower air density reduces available thrust. Higher power demand can shorten endurance."],
               ["Wind (headwind)", "Slower groundspeed outbound, faster return — plan for asymmetric battery use"],
               ["Wind (tailwind)", "Faster outbound, slower return — you may not have enough battery to get back"],
               ["Flight mode", "Sport/high-speed modes drain battery faster; GPS modes are more efficient"]
@@ -1966,7 +2028,7 @@ const moduleBlueprints = [
           {
             type: "callout",
             title: "Fixed-wing turns and stall speed",
-            text: `Load factor is the ratio of lift to aircraft weight. In a level turn, the wing must produce more lift as bank increases to keep enough lift acting upward. ${GOVERNED_FACTS.loadingPerformance.fixedWingTurn} Stall speed scales with the square root of load factor, so a 30-knot stall speed at 1 G becomes about 42 knots in this turn at the same weight and configuration. A wing stalls when it exceeds its critical angle of attack. For multirotors, use the manufacturer’s limits and procedures.`
+            text: `Load factor is the ratio of lift to aircraft weight. In a level turn, the wing must produce more lift as bank increases to keep enough lift acting upward. ${GOVERNED_FACTS.loadingPerformance.fixedWingTurn} For a coordinated, level turn, load factor equals 1 ÷ cos(bank angle). Stall speed scales with the square root of load factor, so a 30-knot stall speed at 1 G becomes about 42 knots in this turn at the same weight and configuration. A wing stalls when it exceeds its critical angle of attack. For multirotors, use the manufacturer’s limits and procedures.`
           },
           {
             type: "callout",
@@ -1977,6 +2039,7 @@ const moduleBlueprints = [
         sources: [
           { label: OFFICIAL_REGULATORY_SOURCES.loadingStudyGuide.title, href: OFFICIAL_REGULATORY_SOURCES.loadingStudyGuide.url },
           { label: OFFICIAL_REGULATORY_SOURCES.preflightPayload.title, href: OFFICIAL_REGULATORY_SOURCES.preflightPayload.url },
+          { label: "FAA AC 61-67C: Stall and Spin Awareness Training", href: "https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_61-67C__CHG_1.pdf" },
           FAA_UAS_ACS_SOURCE,
         ]
       },
@@ -1993,9 +2056,9 @@ const moduleBlueprints = [
             type: "bullets",
             items: [
               "Inspect batteries before each flight: swelling, damage, puffing, or corrosion = do not fly.",
-              "Store batteries at storage voltage (~3.8V per cell), not fully charged, for longevity and safety.",
+              "Use the battery manufacturer’s storage charge and temperature settings.",
               "Never charge batteries unattended or immediately after flight — let them cool first.",
-              "Transport batteries in fireproof LiPo bags, especially when traveling.",
+              "Protect battery terminals from short circuits and follow the carrier’s applicable transport requirements.",
               "Cold can reduce available battery power and endurance. Follow the manufacturer’s temperature limits for storage, charging, and launch.",
               "A puffed battery is a fire waiting to happen. Dispose of it properly — do not attempt to 'fix' it."
             ]
@@ -2003,10 +2066,13 @@ const moduleBlueprints = [
           {
             type: "callout",
             title: "Emergency protocol",
-            text: "A lithium battery fire can produce intense heat and hazardous smoke. Plan for evacuation, keep people clear, and follow your emergency procedures. Follow the manufacturer’s handling and charging instructions to reduce fire risk."
+            text: "A lithium battery fire can produce intense heat, toxic smoke, and reignition. Move people to safety, call 911, and follow the site emergency plan. Reduce the risk by following the manufacturer’s handling and charging instructions."
           }
         ],
-        sources: [{ label: "FAA AC 107-2A: Battery Fires and Safe Handling", href: "https://www.faa.gov/documentlibrary/media/advisory_circular/ac_107-2a.pdf#page=92" }]
+        sources: [
+          { label: "FAA PackSafe: Lithium Batteries", href: "https://www.faa.gov/hazmat/packsafe/lithium-batteries" },
+          { label: "U.S. Fire Administration: Lithium-ion battery safety", href: "https://www.usfa.fema.gov/a-z/lithium-ion-batteries/community-education/" },
+        ]
       },
       {
         id: "m7-5",
@@ -2092,6 +2158,7 @@ const moduleBlueprints = [
               VLOS_ABILITY_REQUIREMENT,
               VLOS_WHO_MAINTAINS_IT,
               "The remote PIC, person at the controls, and visual observer must maintain effective communication with one another at all times.",
+              "A visual observer cannot extend the flight beyond the pilot’s visual line of sight under the standard rule. Spacing out observers does not remove the crew’s requirement to be able to see the drone.",
               "The VO does not relieve the remote PIC of responsibility for safe operation.",
               "Brief the VO on emergency procedures, lost link plan, and airspace boundaries before flight.",
               "If the VO loses sight of the aircraft, they must call it out immediately."
@@ -2130,7 +2197,7 @@ const moduleBlueprints = [
             text: "Some drones will switch to ATTI mode automatically if GPS is lost — and the handling changes dramatically. Practice ATTI flying before you need it."
           }
         ],
-        sources: [faaCommercialSource]
+        sources: [ecfrPreflightSource]
       },
       {
         id: "m7-9",
@@ -2148,7 +2215,7 @@ const moduleBlueprints = [
               NIGHT_LIGHTING_SUMMARY,
               "VLOS is harder at night — position lights tell you where the drone is but not its attitude or direction.",
               "Depth perception is degraded in darkness. Obstacles are harder to judge.",
-              "Night vision recovery from bright lights takes 5-30 minutes — avoid looking at bright screens or lights."
+              GOVERNED_FACTS.nightVision.darkAdaptation,
             ]
           },
           {
@@ -2157,7 +2224,7 @@ const moduleBlueprints = [
             text: "Everything is harder at night: spotting traffic, judging distance, finding a landing zone in an emergency. Plan conservatively."
           }
         ],
-        sources: [ecfrNightOpsSource]
+        sources: [ecfrNightOpsSource, faaAeromedicalSource]
       },
       {
         id: "m7-10",
@@ -2182,7 +2249,7 @@ const moduleBlueprints = [
             text: "Good operations are a cycle, not a checklist you do once. Assess, fly, reassess, adapt. This is what the FAA means by 'aeronautical decision-making.'"
           }
         ],
-        sources: [faaCommercialSource]
+        sources: [ecfrPreflightSource]
       }
     ]
   },
@@ -2218,7 +2285,7 @@ const moduleBlueprints = [
             text: "A drone pilot cannot rely on ATC to keep them safe. The remote PIC makes every safety decision independently. ADM is your first and last line of defense."
           }
         ],
-        sources: [faaCommercialSource]
+        sources: [faaDecisionMakingSource]
       },
       {
         id: "m8-2",
@@ -2247,7 +2314,7 @@ const moduleBlueprints = [
             text: "DECIDE works in seconds. The more you practice it on the ground, the faster it works in the air."
           }
         ],
-        sources: [faaCommercialSource]
+        sources: [faaDecisionMakingSource]
       },
       {
         id: "m8-3",
@@ -2274,7 +2341,7 @@ const moduleBlueprints = [
             text: "The most dangerous external pressure is usually self-imposed. 'I drove all the way out here' is not a reason to fly in bad conditions."
           }
         ],
-        sources: [faaCommercialSource]
+        sources: [faaDecisionMakingSource]
       },
       {
         id: "m8-4",
@@ -2303,7 +2370,7 @@ const moduleBlueprints = [
             text: "Alcohol: at least 8 hours from bottle to throttle. But the real standard is higher — impairment at any level is disqualifying."
           }
         ],
-        sources: [faaCommercialSource]
+        sources: [faaDecisionMakingSource, ecfrPart107AlcoholSource, ecfrPart91AlcoholSource]
       },
       {
         id: "m8-5",
@@ -2331,7 +2398,7 @@ const moduleBlueprints = [
             text: "The FAA absolutely tests the five hazardous attitudes. Memorize each one and its antidote. Macho and Invulnerability are the most commonly tested."
           }
         ],
-        sources: [faaCommercialSource]
+        sources: [faaDecisionMakingSource]
       },
       {
         id: "m8-6",
@@ -2358,7 +2425,7 @@ const moduleBlueprints = [
             text: "No flight has zero risk. The goal is not to eliminate risk — it is to reduce it to a level where the benefits of the operation outweigh the remaining hazard."
           }
         ],
-        sources: [faaCommercialSource]
+        sources: [faaDecisionMakingSource]
       },
       {
         id: "m8-7",
@@ -2386,7 +2453,7 @@ const moduleBlueprints = [
             text: "If you have used formal crew coordination in another field, apply the same habits here: clear roles, standardized callouts, and a structured debrief."
           }
         ],
-        sources: [faaCommercialSource]
+        sources: [faaDecisionMakingSource]
       },
       {
         id: "m8-8",
@@ -2413,7 +2480,7 @@ const moduleBlueprints = [
             text: "If you would not fly if no one was watching, you should not fly because someone is watching."
           }
         ],
-        sources: [faaCommercialSource]
+        sources: [faaDecisionMakingSource]
       },
       {
         id: "m8-9",
@@ -2440,7 +2507,7 @@ const moduleBlueprints = [
             text: "ADM is like stick-and-rudder skills. It gets better with practice. Run through scenarios on the ground so your brain has seen them before."
           }
         ],
-        sources: [faaCommercialSource]
+        sources: [faaDecisionMakingSource]
       },
       {
         id: "m8-10",
@@ -2464,7 +2531,7 @@ const moduleBlueprints = [
             text: "The FAA gives you frameworks. Your job is to internalize them until they become automatic. That is what 'professionalism' looks like."
           }
         ],
-        sources: [faaCommercialSource]
+        sources: [faaDecisionMakingSource]
       }
     ]
   },
@@ -2530,7 +2597,7 @@ const moduleBlueprints = [
             text: "If you would not want a fatigued surgeon operating on you, do not be a fatigued pilot operating a drone over people."
           }
         ],
-        sources: [faaCommercialSource]
+        sources: [faaAeromedicalSource]
       },
       {
         id: "m9-3",
@@ -2546,7 +2613,8 @@ const moduleBlueprints = [
             headers: ["Vision factor", "How it affects drone ops"],
             rows: [
               ["Empty-field myopia", "In featureless sky or water, eyes focus 10-30 ft ahead — you may not spot distant traffic"],
-              ["Night vision recovery", "Looking at bright screens destroys night adaptation for 5-30 minutes"],
+              ["Dark adaptation", GOVERNED_FACTS.nightVision.darkAdaptation],
+              ["Night blind spot", GOVERNED_FACTS.nightVision.offCenterViewing],
               ["Autokinesis", "A stationary light against a dark background appears to move — confusing at night"],
               ["Relative motion illusion", "A slow-moving object against a stationary background may appear stationary"],
               ["Size-distance illusion", "Your drone looks larger when close — you may misjudge its distance from obstacles"]
@@ -2558,7 +2626,7 @@ const moduleBlueprints = [
             text: "See and avoid means see, interpret, decide, and act. If you see a dot but cannot determine its direction of flight, you have not achieved see-and-avoid."
           }
         ],
-        sources: [faaCommercialSource]
+        sources: [faaAeromedicalSource, ecfrVlosSource]
       },
       {
         id: "m9-4",
@@ -2582,10 +2650,10 @@ const moduleBlueprints = [
           {
             type: "callout",
             title: "Drone context",
-            text: "Hypoxia is unlikely at your 400 ft operating altitude. But the FAA wants you to recognize it — especially if you operate in mountains or near CO sources."
+            text: "Assess your own elevation and environment. High terrain and generator exhaust can affect the pilot on the ground."
           }
         ],
-        sources: [faaCommercialSource]
+        sources: [faaAeromedicalSource]
       },
       {
         id: "m9-5",
@@ -2600,7 +2668,7 @@ const moduleBlueprints = [
             type: "bullets",
             items: [
               "Symptoms: lightheadedness, tingling in fingers and lips, muscle spasms, feeling of suffocation.",
-              "Rapid breathing, tingling, and lightheadedness do not by themselves establish the cause.",
+              "Hypoxia can cause some of the same symptoms. Rapid breathing, tingling, and lightheadedness do not establish the cause.",
               "Stop the operation safely if symptoms interfere with flying. Rapid breathing can have causes other than anxiety. Seek medical help if symptoms are severe, persist, or the cause is unclear.",
               "Hyperventilation can lead to panic, which leads to poor decisions — the chain breaks at the first link."
             ]
@@ -2626,19 +2694,18 @@ const moduleBlueprints = [
             type: "table",
             headers: ["Condition", "Symptoms and response"],
             rows: [
-              ["Motion sickness", "Nausea, dizziness, sweating. Land immediately if severe. Do not push through."],
-              ["The leans", "False sensation of bank. Believe your instruments, not your inner ear."],
-              ["Coriolis illusion", "Quick head movement while turning causes tumbling sensation — avoid rapid head turns in flight"],
-              ["Flicker vertigo", "Sunlight through spinning propellers or strobe effects can cause disorientation"]
+              ["Motion sickness", "A moving camera feed can conflict with your sense of being stationary and cause nausea, dizziness, or sweating."],
+              ["Loss of orientation", "Use a fixed horizon or ground reference to regain orientation. If the aircraft’s attitude or direction is hard to judge, execute the planned safe recovery or landing."],
+              ["Flicker effects", "If flashes or glare cause visual discomfort or disorientation, recover the aircraft safely and address the distraction before flying again."]
             ]
           },
           {
             type: "callout",
             title: "Pilot action",
-            text: "If you feel disoriented in flight, stabilize the aircraft in a hover, look at the horizon to recalibrate your senses, and land if it persists."
+            text: "If you feel disoriented while flying, stop the maneuver and land safely as soon as practical. If a qualified second pilot is available, use your briefed handoff procedure."
           }
         ],
-        sources: [faaCommercialSource]
+        sources: [faaAeromedicalSource]
       },
       {
         id: "m9-7",
@@ -2647,7 +2714,7 @@ const moduleBlueprints = [
         blocks: [
           {
             type: "paragraph",
-            text: "Flying in summer heat — common in South Carolina and similar climates — brings dehydration and heat stress risks. These degrade cognition as much as alcohol or fatigue."
+            text: "Dehydration and heat stress can impair concentration and decision-making during outdoor drone operations."
           },
           {
             type: "bullets",
@@ -2660,11 +2727,11 @@ const moduleBlueprints = [
           },
           {
             type: "callout",
-            title: "Southern pilot reality",
-            text: "A one-hour outdoor drone job in August South Carolina heat is physically demanding. Plan water, shade, and breaks. The client will survive. Your safety cannot be negotiated."
+            title: "Plan for hot conditions",
+            text: "Plan water, shade, and breaks. Reschedule when the crew cannot stay cool or work safely."
           }
         ],
-        sources: [faaCommercialSource]
+        sources: [faaAeromedicalSource]
       },
       {
         id: "m9-8",
@@ -2689,7 +2756,7 @@ const moduleBlueprints = [
             text: "The FAA standard is simple: if your physical or mental condition makes safe operation questionable, the only legal action is not flying."
           }
         ],
-        sources: [faaCommercialSource]
+        sources: [faaAeromedicalSource]
       }
     ]
   },
@@ -2725,7 +2792,7 @@ const moduleBlueprints = [
             text: "The remote PIC bears ultimate responsibility. You cannot delegate the determination that the aircraft is safe — you make the call."
           }
         ],
-        sources: [{ label: "eCFR: 14 CFR § 107.15 Condition for Safe Operation", href: "https://www.ecfr.gov/current/title-14/part-107/section-107.15" }]
+        sources: maintenanceSources
       },
       {
         id: "m10-2",
@@ -2741,7 +2808,7 @@ const moduleBlueprints = [
             headers: ["Inspection area", "What to check"],
             rows: [
               ["Airframe / arms", "Cracks, loose joints, deformation. Flex and inspect. Any creaking = ground."],
-              ["Propellers", "Chips, cracks, deformation, loose mounting. Replace if ANY damage. Do not 'just balance' broken props."],
+              ["Propellers", "Check for chips, cracks, deformation, and loose mounting."],
               ["Motors", "Spin freely? Grinding or resistance? Debris inside? Check by hand before powering on."],
               ["Gimbal / camera", "Moves freely? Lens clean? No obstruction to gimbal range of motion?"],
               ["Landing gear", "Secure? Cracks? Will it absorb a hard landing?"],
@@ -2750,11 +2817,11 @@ const moduleBlueprints = [
           },
           {
             type: "callout",
-            title: "No shortcuts",
-            text: "A chipped propeller that 'looks fine' can disintegrate at full RPM. Replace it. Propellers are cheap; crashes are not."
+            title: "If you find a damaged propeller",
+            text: `${GOVERNED_FACTS.safeOperation.damagedPropeller} ${GOVERNED_FACTS.safeOperation.propellerCompatibility}`
           }
         ],
-        sources: [faaCommercialSource]
+        sources: maintenanceSources
       },
       {
         id: "m10-3",
@@ -2782,7 +2849,7 @@ const moduleBlueprints = [
             text: "There is no fixed replacement interval for drone batteries. Replace when capacity degrades noticeably, when internal resistance rises, or at the first sign of physical change."
           }
         ],
-        sources: [faaCommercialSource]
+        sources: maintenanceSources
       },
       {
         id: "m10-4",
@@ -2810,7 +2877,7 @@ const moduleBlueprints = [
             text: "If a firmware update changes flight behavior, you must understand the change before flying with it. Read the release notes."
           }
         ],
-        sources: [faaCommercialSource]
+        sources: maintenanceSources
       },
       {
         id: "m10-5",
@@ -2865,7 +2932,7 @@ const moduleBlueprints = [
             text: "Post-flight IS preflight for the next mission. What you find today prevents a problem tomorrow."
           }
         ],
-        sources: [faaCommercialSource]
+        sources: maintenanceSources
       },
       {
         id: "m10-7",
@@ -2893,7 +2960,7 @@ const moduleBlueprints = [
             text: "Replace wear items on a schedule, not just when they fail. A propeller that has hit something once should be replaced — period."
           }
         ],
-        sources: [faaCommercialSource]
+        sources: maintenanceSources
       },
       {
         id: "m10-8",
@@ -2907,7 +2974,7 @@ const moduleBlueprints = [
               "Pre-power: Visual airframe inspection, prop check, motor spin test, battery visual check.",
               "Power-on: Confirm home point, RTH altitude, battery level, firmware version, sensor status.",
               "Startup: Motor start sound check. Any unusual vibration? Shut down and inspect.",
-              "Hover check: 30-second hover at 10 ft. Controls responsive? Stable? Any drift?",
+              "After preflight confirms the aircraft is safe to fly, follow the manufacturer’s procedures for any flight checks.",
               "Post-flight: Visual re-inspection, battery removal, damage assessment, log entry.",
               "If anything fails any step: the aircraft is grounded until the issue is resolved and re-inspected."
             ]
@@ -2918,7 +2985,7 @@ const moduleBlueprints = [
             text: "Your drone's self-diagnostics are helpful but incomplete. They cannot detect a cracked propeller hub. Your eyes can."
           }
         ],
-        sources: [faaCommercialSource]
+        sources: maintenanceSources
       }
     ]
   },
@@ -2937,17 +3004,17 @@ const moduleBlueprints = [
         blocks: [
           {
             type: "paragraph",
-            text: `The FAA Unmanned Aircraft General - Small (UAG) knowledge test is ${GOVERNED_FACTS.acsWeighting.totalQuestions} multiple-choice questions with a ${GOVERNED_FACTS.acsWeighting.testingTimeMinutes}-minute time limit. You need 70% (42 correct) to pass. The test is taken at an FAA-approved testing center and costs approximately $175.`
+            text: `The FAA Unmanned Aircraft General – Small (UAG) test presents ${UAG_QUESTION_COUNT_SUMMARY}, with a ${GOVERNED_FACTS.acsWeighting.testingTimeMinutes}-minute limit. You need 70% (42 scored answers correct) to pass. Check the testing provider for scheduling and fees.`
           },
           {
             type: "table",
             headers: ["Exam fact", "What it means for you"],
             rows: [
-              [`${GOVERNED_FACTS.acsWeighting.totalQuestions} questions, ${GOVERNED_FACTS.acsWeighting.testingTimeMinutes} minutes`, `You have ${GOVERNED_FACTS.acsWeighting.testingTimeMinutes / GOVERNED_FACTS.acsWeighting.totalQuestions} minutes per question. That is plenty if you are prepared.`],
-              ["70% passing score", "You can miss 18 questions and still pass. But train to 85%+."],
-              ["Single subject areas tested", "Airspace, weather, regulations, operations, loading/performance"],
-              ["FAA testing supplement", "The proctor provides the supplement book used for figure questions; UAG figure references use FAA-CT-8080-2H graphics. Personal written or electronic materials are not allowed, and the proctor makes the final determination on test aids."],
-              ["Photo ID required", "Government-issued photo ID at check-in. No exceptions."]
+              [`${GOVERNED_FACTS.acsWeighting.testingTimeMinutes} minutes`, "Budget time to answer all questions and review the ones you flagged."],
+              ["70% passing score", "You can miss 18 scored questions and still pass."],
+              ["Multiple-choice format", "Read each of the three answer choices and select the best answer."],
+              ["FAA testing supplement", "Figure questions can use the FAA-CT-8080-2H supplement or on-screen graphics from current FAA charts. The FAA says candidates continue to have access to the supplement during the transition. The proctor determines allowed test aids."],
+              ["Identification", "Check the UAG Applicant Information Bulletin for valid identification and address verification requirements."]
             ]
           },
           {
@@ -2956,7 +3023,11 @@ const moduleBlueprints = [
             text: "Pass the real test on the first attempt. Re-tests cost time and money. This practice exam module trains you to walk in ready."
           }
         ],
-        sources: [faaPilotSource, FAA_UAS_ACS_SOURCE, faaSampleQuestionsSource]
+        sources: [
+          UAG_BLUEPRINT_SOURCE,
+          { label: OFFICIAL_REGULATORY_SOURCES.faaUagFiguresAdvisory.title, href: OFFICIAL_REGULATORY_SOURCES.faaUagFiguresAdvisory.url },
+          faaSampleQuestionsSource,
+        ]
       },
       {
         id: "m11-2",
@@ -2971,20 +3042,20 @@ const moduleBlueprints = [
             type: "table",
             headers: ["Topic area", "Approximate weight", "Priority"],
             rows: [
-              ["Regulations", ACS_TOPIC_WEIGHTS.regulations, "Part 107 rules, privileges, and limitations"],
-              ["Airspace & Requirements", ACS_TOPIC_WEIGHTS.airspace, "Airspace, authorization, and flight restrictions"],
-              ["Weather", ACS_TOPIC_WEIGHTS.weather, "Sources, METARs, TAFs, and effects on performance"],
-              ["Loading & Performance", ACS_TOPIC_WEIGHTS.loadingPerformance, "Aircraft loading and performance"],
-              ["Operations", ACS_TOPIC_WEIGHTS.operations, "Largest range: procedures, ADM, airports, and maintenance"]
+              ["Regulations", UAG_TOPIC_WEIGHTS.regulations, "Part 107 rules, privileges, and limitations"],
+              ["Airspace & Requirements", UAG_TOPIC_WEIGHTS.airspace, "Airspace, authorization, and flight restrictions"],
+              ["Weather", UAG_TOPIC_WEIGHTS.weather, "Sources, METARs, TAFs, and effects on performance"],
+              ["Loading & Performance", UAG_TOPIC_WEIGHTS.loadingPerformance, "Aircraft loading and performance"],
+              ["Operations", UAG_TOPIC_WEIGHTS.operations, "Procedures, ADM, airports, and maintenance"]
             ]
           },
           {
             type: "callout",
             title: "Study strategy",
-            text: "Operations has the largest current ACS range. Use all five ranges to plan study time, then use practice results to target your own weak areas."
+            text: "Regulations has the largest share of scored questions. Use the five topic weights and your practice results to plan study time."
           }
         ],
-        sources: [FAA_UAS_ACS_SOURCE]
+        sources: [UAG_BLUEPRINT_SOURCE]
       },
       {
         id: "m11-3",
@@ -2993,7 +3064,7 @@ const moduleBlueprints = [
         blocks: [
           {
             type: "diagram",
-            title: "Three-pass approach to the 60-question exam",
+            title: "Three-pass approach to the exam",
             items: [
               "Pass 1: Answer every question you know immediately. Skip the hard ones. Flag uncertain answers.",
               "Pass 2: Return to flagged questions. Eliminate obviously wrong answers first. If still uncertain, go with your first instinct.",
@@ -3005,18 +3076,11 @@ const moduleBlueprints = [
             type: "bullets",
             items: [
               "Read every answer choice before selecting. The FAA often includes one nearly-correct distractor.",
-              "If two answers are opposites, one of them is usually correct.",
-              "Numbers matter: if a question gives you specific altitudes, distances, or times, the answer almost certainly depends on the exact number.",
+              "Check whether the question gives values in AGL or MSL, statute or nautical miles, or local or UTC time.",
               "If you genuinely do not know, eliminate the impossible answers and guess from the remainder. Never leave a question blank."
             ]
-          },
-          {
-            type: "callout",
-            title: "Military mindset",
-            text: "You have taken harder tests under more pressure. This is a knowledge check, not a stress test. Breathe. Read. Think. Execute."
           }
-        ],
-        sources: [faaPilotSource]
+        ]
       },
       {
         id: "m11-4",
@@ -3025,7 +3089,7 @@ const moduleBlueprints = [
         blocks: [
           {
             type: "paragraph",
-            text: "The practice exam on this platform simulates the real thing: timed session, review flags, topic-tagged questions, and a detailed results breakdown. Use it deliberately, not casually."
+            text: "The timed practice exam uses 60 scored questions with the current UAG topic mix. You can flag and change answers until submission or time expires."
           },
           {
             type: "bullets",
@@ -3042,8 +3106,7 @@ const moduleBlueprints = [
             title: "Don't memorize the practice bank",
             text: "When you start scoring high because you have seen all the questions, you are no longer testing knowledge — you are testing memory. Switch to fresh question pools or increase the difficulty."
           }
-        ],
-        sources: [faaPilotSource]
+        ]
       },
       {
         id: "m11-5",
@@ -3066,8 +3129,7 @@ const moduleBlueprints = [
             title: "Slow down",
             text: "The FAA builds traps that catch fast readers. The pilot who finishes in 40 minutes and misses 20 questions fails. The pilot who uses 90 minutes and scores 85% passes."
           }
-        ],
-        sources: [faaPilotSource]
+        ]
       },
       {
         id: "m11-6",
@@ -3084,7 +3146,7 @@ const moduleBlueprints = [
             rows: [
               ["High Regs, low Airspace", "You know the rules but cannot read charts", "Spend extra time in Modules 3 and 4"],
               ["High Airspace, low Weather", "You read charts well but misread METARs", "Revisit Module 6 — practice decoding METARs daily"],
-              ["All scores borderline (65-75%)", "You know a little about everything but not enough", "Start with Operations, the largest topic range, then use your results to prioritize other gaps"],
+              ["All scores borderline (65-75%)", "You know a little about everything but not enough", "Start with Regulations, which has the largest share, then use your results to prioritize other gaps"],
               ["One topic dramatically below others", "You have a blind spot", "Run the flashcards for that module, then re-quiz"]
             ]
           },
@@ -3094,7 +3156,7 @@ const moduleBlueprints = [
             text: "Each exam attempt is a diagnostic. The goal is not '85% once.' The goal is '85% or higher, consistently, across multiple attempts with fresh questions.'"
           }
         ],
-        sources: [FAA_UAS_ACS_SOURCE]
+        sources: [UAG_BLUEPRINT_SOURCE]
       },
       {
         id: "m11-7",
@@ -3118,8 +3180,7 @@ const moduleBlueprints = [
             title: "Adjust to you",
             text: "If you already know a topic area well, skip ahead. If one area is weak, spend extra days there. This is a template, not a contract."
           }
-        ],
-        sources: [faaPilotSource]
+        ]
       },
       {
         id: "m11-8",
@@ -3142,8 +3203,7 @@ const moduleBlueprints = [
             title: "Final word",
             text: "The Part 107 test is a gate, not a wall. Walk through it with the confidence that comes from real preparation. You have the tools. Now use them."
           }
-        ],
-        sources: [faaPilotSource]
+        ]
       }
     ]
   },
@@ -3180,8 +3240,7 @@ const moduleBlueprints = [
             title: "Failure awareness",
             text: "Know what happens when each component fails. GPS loss = ATTI mode. IMU failure = uncontrollable. ESC failure = motor stops. You cannot respond to what you do not understand."
           }
-        ],
-        sources: [faaCommercialSource]
+        ]
       },
       {
         id: "m12-2",
@@ -3207,8 +3266,7 @@ const moduleBlueprints = [
             title: "Practice drill",
             text: "Hover at 10 ft. Fly a figure-8 pattern maintaining constant altitude and speed. This single drill builds throttle, yaw, pitch, and roll coordination simultaneously."
           }
-        ],
-        sources: [faaCommercialSource]
+        ]
       },
       {
         id: "m12-3",
@@ -3235,8 +3293,7 @@ const moduleBlueprints = [
             title: "Rehearse before the job",
             text: "If a shot is critical, fly it once at a safe altitude to check framing and obstacles. Then fly it for real. The client sees the second take."
           }
-        ],
-        sources: [faaCommercialSource]
+        ]
       },
       {
         id: "m12-4",
@@ -3262,8 +3319,7 @@ const moduleBlueprints = [
             title: "Automation rule",
             text: "Automation assists the pilot. It does not replace the pilot. If you cannot fly the maneuver manually, you should not trust the automation to do it for you."
           }
-        ],
-        sources: [faaCommercialSource]
+        ]
       },
       {
         id: "m12-5",
@@ -3290,8 +3346,7 @@ const moduleBlueprints = [
             title: "Pre-flight camera check",
             text: "Format the SD card. Set manual exposure. Confirm ND filter is on. Check focus. These 30 seconds save entire missions."
           }
-        ],
-        sources: [faaCommercialSource]
+        ]
       },
       {
         id: "m12-6",
@@ -3305,8 +3360,7 @@ const moduleBlueprints = [
           {
             type: "bullets",
             items: [
-              "DJI Flight Simulator: free, works with DJI controllers. Good for basic stick time.",
-              "Zephyr, RealFlight, Liftoff: paid simulators with better physics and more scenarios.",
+              "Choose a simulator that supports your controller and the aircraft type or flight modes you want to practice.",
               "Practice ATTI mode extensively in the sim — it is hard to safely practice in real life.",
               "Simulate emergencies: lost link, low battery, flyaway. Build muscle memory.",
               "30 minutes of sim time per week maintains and improves stick skills, especially in bad-weather months."
@@ -3317,8 +3371,7 @@ const moduleBlueprints = [
             title: "Training mindset",
             text: "The best pilots in the world use simulators to stay sharp. You are not above it. Nobody is."
           }
-        ],
-        sources: [faaCommercialSource]
+        ]
       },
       {
         id: "m12-7",
@@ -3341,8 +3394,7 @@ const moduleBlueprints = [
             title: "Never stop learning",
             text: "The day you think you have nothing left to learn as a pilot is the day you become dangerous. Stay humble. Stay sharp."
           }
-        ],
-        sources: [faaCommercialSource]
+        ]
       }
     ]
   },
@@ -3417,8 +3469,7 @@ const moduleBlueprints = [
             title: "Professional-development resources",
             text: "Small-business and workforce-development resources can help with business planning, mentoring, and local networking. Evaluate each program against your own goals."
           }
-        ],
-        sources: [faaCommercialSource]
+        ]
       },
       {
         id: "m13-3",
@@ -3445,7 +3496,7 @@ const moduleBlueprints = [
             text: "An amateur radio license does not authorize communications for compensation or in which the operator has a financial interest. Part 97 lists limited exceptions."
           }
         ],
-        sources: [faaCommercialSource, {
+        sources: [{
           label: "eCFR: 47 CFR § 97.113 Prohibited Transmissions",
           href: "https://www.ecfr.gov/current/title-47/part-97/section-97.113"
         }]
@@ -3462,7 +3513,7 @@ const moduleBlueprints = [
           {
             type: "bullets",
             items: [
-              "Drone-specific job boards: DroneBase, DroneDeploy, PrecisionHawk, FlyGuys.",
+              "Look for current openings on the career pages of UAS operators, survey firms, utilities, and inspection companies.",
               "General platforms: Upwork (drone photography/video), Indeed/LinkedIn (search 'UAS' and 'Part 107').",
               "Government contracting: SAM.gov for federal contracts. State and local RFPs for infrastructure work.",
               "Networking: Build relationships through local aviation groups, industry events, and professional associations.",
@@ -3474,8 +3525,7 @@ const moduleBlueprints = [
             title: "Search deliberately",
             text: "Use job boards, USAJobs, direct company applications, and referrals as separate channels. Track applications and follow-up dates so opportunities do not get lost."
           }
-        ],
-        sources: [faaCommercialSource]
+        ]
       },
       {
         id: "m13-5",
@@ -3502,8 +3552,7 @@ const moduleBlueprints = [
             title: "Website vs social",
             text: "A simple website (even a single page) looks more professional than an Instagram-only presence. Use both — the website for serious clients, social for visibility."
           }
-        ],
-        sources: [faaCommercialSource]
+        ]
       },
       {
         id: "m13-6",
@@ -3529,8 +3578,7 @@ const moduleBlueprints = [
             title: "Price the complete service",
             text: "Base pricing on scope, risk, planning, equipment, travel, processing, and deliverables—not flight time alone."
           }
-        ],
-        sources: [faaCommercialSource]
+        ]
       },
       {
         id: "m13-7",
@@ -3543,7 +3591,7 @@ const moduleBlueprints = [
             items: [
               "Now: Complete this training program. Score 85%+ on practice exams. Schedule your Part 107 test.",
               "Next 30 days: Pass the Part 107 exam. Build your portfolio website. Start networking on LinkedIn.",
-              "Next 90 days: Apply to defense contractor UAS/program manager roles. Attend at least one industry event or UAS conference.",
+              "Next 90 days: Apply to roles in your target sector and attend an industry event or UAS conference.",
               "Ongoing: Track applications or client leads, maintain currency, and add portfolio examples from completed work."
             ]
           },
@@ -3552,8 +3600,7 @@ const moduleBlueprints = [
             title: "Review and adjust",
             text: "Set a regular review date, measure progress, and choose the next concrete action based on current results."
           }
-        ],
-        sources: [faaCommercialSource]
+        ]
       }
     ]
   }

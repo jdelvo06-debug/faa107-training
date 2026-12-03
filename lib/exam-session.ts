@@ -12,7 +12,12 @@ import type {
 export const ACTIVE_EXAM_VERSION = 2;
 const LEGACY_ACTIVE_EXAM_VERSION = 1;
 
-export interface LegacyActiveExamSession {
+interface DraftRevisionState {
+  questionRevisions?: Record<string, number>;
+  revisedAnswerIds?: string[];
+}
+
+export interface LegacyActiveExamSession extends DraftRevisionState {
   version: typeof LEGACY_ACTIVE_EXAM_VERSION;
   started: true;
   questionIds: string[];
@@ -27,7 +32,7 @@ export interface StoredPresentationQuestion {
   presentation: PresentationMetadata;
 }
 
-export interface ActiveExamSessionV2 {
+export interface ActiveExamSessionV2 extends DraftRevisionState {
   version: typeof ACTIVE_EXAM_VERSION;
   started: true;
   variant: AssessmentVariant;
@@ -56,9 +61,10 @@ export interface RestoredExamSession extends ExamSnapshot {
   currentIndex: number;
   secondsLeft: number | null;
   deadlineAt: number | null;
+  revisedAnswerIds?: string[];
 }
 
-interface LegacySessionState {
+interface LegacySessionState extends DraftRevisionState {
   questionIds: string[];
   answers: Record<string, number>;
   flags: string[];
@@ -76,6 +82,7 @@ interface Version2SessionState {
   currentIndex: number;
   remainingSeconds?: number;
   deadlineAt?: number | null;
+  revisedAnswerIds?: string[];
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -84,6 +91,16 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function questionId(question: ExamQuestion) {
   return "sourceQuestionId" in question ? question.sourceQuestionId : question.id;
+}
+
+export function getExamQuestionRevisions(pool: ExamQuestion[]) {
+  const revisions: Record<string, number> = {};
+  for (const question of pool) {
+    if (question.contentRevision !== undefined) {
+      revisions[questionId(question)] = question.contentRevision;
+    }
+  }
+  return Object.keys(revisions).length > 0 ? revisions : undefined;
 }
 
 function isVersion2State(
@@ -96,11 +113,15 @@ export function createActiveExamSession(
   state: LegacySessionState | Version2SessionState,
   now = Date.now(),
 ): ActiveExamSession {
+  const revisedAnswerIds = state.revisedAnswerIds?.filter((id) => state.answers[id] === undefined);
+  const revisionNotice = revisedAnswerIds?.length ? { revisedAnswerIds } : {};
   if (!isVersion2State(state)) {
     return {
       version: LEGACY_ACTIVE_EXAM_VERSION,
       started: true,
       questionIds: [...state.questionIds],
+      ...(state.questionRevisions ? { questionRevisions: state.questionRevisions } : {}),
+      ...revisionNotice,
       answers: { ...state.answers },
       flags: [...state.flags],
       currentIndex: state.currentIndex,
@@ -108,11 +129,14 @@ export function createActiveExamSession(
     };
   }
 
+  const questionRevisions = getExamQuestionRevisions(state.questions);
   return {
     version: ACTIVE_EXAM_VERSION,
     started: true,
     variant: state.variant,
     seed: state.seed,
+    ...(questionRevisions ? { questionRevisions } : {}),
+    ...revisionNotice,
     questions: state.questions.map((question) => ({
       sourceQuestionId: question.sourceQuestionId,
       presentation: {
@@ -315,13 +339,30 @@ export function restoreActiveExamSession(
   if (!isRecord(value)) {
     return null;
   }
-  if (value.version === LEGACY_ACTIVE_EXAM_VERSION) {
-    return restoreLegacySession(value, questions, now);
-  }
-  if (value.version === ACTIVE_EXAM_VERSION) {
-    return restoreVersion2Session(value, questions, now);
-  }
-  return null;
+  const restored = value.version === LEGACY_ACTIVE_EXAM_VERSION
+    ? restoreLegacySession(value, questions, now)
+    : value.version === ACTIVE_EXAM_VERSION
+      ? restoreVersion2Session(value, questions, now)
+      : null;
+  if (!restored) return null;
+
+  // Answer indices in earlier drafts refer to the choices shown at the time.
+  const storedRevisions = isRecord(value.questionRevisions) ? value.questionRevisions : {};
+  const revisions = getExamQuestionRevisions(restored.pool) ?? {};
+  const staleAnswerIds = Object.keys(restored.answers).filter(
+    (id) => typeof revisions[id] === "number" && revisions[id] !== storedRevisions[id],
+  );
+  const pending = Array.isArray(value.revisedAnswerIds) ? value.revisedAnswerIds : [];
+  const revisedAnswerIds = Array.from(new Set([
+    ...staleAnswerIds,
+    ...pending.filter((id): id is string =>
+      typeof id === "string" && typeof revisions[id] === "number" && restored.answers[id] === undefined),
+  ]));
+  if (revisedAnswerIds.length === 0) return restored;
+
+  const answers = { ...restored.answers };
+  for (const id of staleAnswerIds) delete answers[id];
+  return { ...restored, answers, revisedAnswerIds };
 }
 
 export interface ExamReviewSummary {

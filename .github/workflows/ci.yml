@@ -1,0 +1,71 @@
+name: FAA 107 CI
+
+on:
+  pull_request:
+  push:
+    branches: [codex/faa107-training-platform]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      FAA107_TEST_CONTAINER: faa107-test-ci
+      FAA107_TEST_DATABASE: faa107_test_ci
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Install Playwright Chromium and system libraries
+        run: npx --no-install playwright install --with-deps chromium
+      - run: npm run lint
+      - run: npx --no-install tsc --noEmit
+      - name: Bootstrap an isolated FAA-only database
+        shell: bash
+        run: |
+          docker run -d --network none --name "$FAA107_TEST_CONTAINER" \
+            -e POSTGRES_PASSWORD=local-ci-only -e POSTGRES_DB="$FAA107_TEST_DATABASE" \
+            postgres:17.10-alpine -c listen_addresses=127.0.0.1
+
+          # Wait for the final server, since initialization uses a socket-only server.
+          for attempt in {1..30}; do
+            if docker exec "$FAA107_TEST_CONTAINER" pg_isready -h 127.0.0.1 -U postgres -d "$FAA107_TEST_DATABASE"; then
+              break
+            fi
+            if [[ "$attempt" == 30 ]]; then
+              docker logs "$FAA107_TEST_CONTAINER"
+              exit 1
+            fi
+            sleep 1
+          done
+
+          psql_test() {
+            docker exec -i "$FAA107_TEST_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d "$FAA107_TEST_DATABASE"
+          }
+
+          psql_test < tests/fixtures/standalone-postgres.sql
+          for migration in supabase/migrations/*.sql; do
+            if [[ "$migration" == supabase/migrations/20260918003255_database_health_and_retired_dronewire_lockdown.sql ]]; then
+              continue
+            fi
+            psql_test < "$migration"
+          done
+          psql_test < supabase/tests/database_health_marker.sql
+      - run: npm test
+      - name: Build without Supabase or cron credentials
+        run: npm run build
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+      - name: Report advisories across all dependencies
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: npm audit --audit-level=high
