@@ -312,6 +312,51 @@ export const moduleQuestions: QuizQuestion[] = [
     explanation: "Charts show the normal airspace and terrain picture. NOTAMs and TFRs show temporary or time-sensitive changes that may affect today’s flight."
   },
   {
+    id: "m4-q6",
+    moduleId: "4",
+    topic: "Airspace",
+    prompt: "Find the 38° latitude line in the sectional excerpt. What can you tell about the latitude of the blue Pueblo Memorial Airport runway symbol?",
+    choices: ["It is north of 38° N", "It is south of 38° N", "It is on the 38° N line"],
+    correctIndex: 0,
+    explanation: "The blue runway symbol lies above the 38° N parallel that crosses the lower edge of the excerpt. On this north-up chart, that puts the airport north of 38° N."
+  },
+  {
+    id: "m4-q7",
+    moduleId: "4",
+    topic: "Airspace",
+    prompt: "Find the blue shelf label just north of the Buckley Space Force Base name. What floor and ceiling does that label give?",
+    choices: ["6,500 ft MSL floor and 12,000 ft MSL ceiling", "7,500 ft MSL floor and 12,000 ft MSL ceiling", "7,500 ft AGL floor and 12,000 ft AGL ceiling"],
+    correctIndex: 1,
+    explanation: "Read the blue 120 over 75 as hundreds of feet MSL. The top number gives the 12,000 ft MSL ceiling, and the bottom number gives the 7,500 ft MSL floor. The nearby 120 over 65 label applies to a different shelf."
+  },
+  {
+    id: "m4-q8",
+    moduleId: "4",
+    topic: "Airspace",
+    prompt: "Find the obstacle marked ‘stacks’ immediately south of Blende. How high do those stacks rise above the ground?",
+    choices: ["5,335 ft", "5,835 ft", "500 ft"],
+    correctIndex: 2,
+    explanation: "The stacks are marked 5335 (500). The first number gives the top elevation in feet MSL. The number in parentheses gives the height of 500 ft above the ground."
+  },
+  {
+    id: "m4-q9",
+    moduleId: "4",
+    topic: "Airspace",
+    prompt: "Which class of airspace does the dashed boundary immediately surrounding Pueblo Memorial Airport depict?",
+    choices: ["Class E at the surface", "Class D", "Class C"],
+    correctIndex: 1,
+    explanation: "The dashed blue line immediately around Pueblo Memorial Airport marks Class D airspace. The surrounding shading and separate solid lines mark other airspace features."
+  },
+  {
+    id: "m4-q10",
+    moduleId: "4",
+    topic: "Airspace",
+    prompt: "Find the large blue Maximum Elevation Figure northeast of Ridgway. What elevation does it represent?",
+    choices: ["14,000 ft MSL", "1,450 ft MSL", "14,500 ft MSL"],
+    correctIndex: 2,
+    explanation: "The large 14 gives thousands of feet and the smaller raised 5 gives hundreds of feet. The MEF is 14,500 ft MSL for that quadrangle. It is a charted elevation reference, not a drone altitude authorization."
+  },
+  {
     id: "m5-q1",
     moduleId: "5",
     topic: "Operations",

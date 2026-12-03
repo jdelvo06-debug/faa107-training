@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { BookOpenCheck, CheckCircle2, Flag, XCircle } from "lucide-react";
+import { ChartQuestionFigure } from "@/components/chart-question-figure";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -111,6 +112,7 @@ export default function ExamResultsPage() {
                 <CardTitle className="pt-2 text-lg leading-7">{item.prompt}</CardTitle>
               </CardHeader>
               <CardContent className="grid gap-2 text-sm leading-6">
+                <ChartQuestionFigure questionId={item.sourceQuestionId} />
                 <p className="text-slate-300">
                   <span className="font-semibold text-white">Your answer:</span> {item.selectedAnswer ?? "Unanswered"}
                 </p>

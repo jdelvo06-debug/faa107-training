@@ -1,3 +1,4 @@
+import { getQuestionFigure } from "@/lib/question-figures";
 import type {
   AssessmentVariant,
   PresentationMetadata,
@@ -61,6 +62,15 @@ function shuffle<T>(items: readonly T[], random: () => number): T[] {
     [result[index], result[swapIndex]] = [result[swapIndex], result[index]];
   }
   return result;
+}
+
+function selectQuestions(pool: QuizQuestion[], count: number): QuizQuestion[] {
+  const selected = pool.slice(0, count);
+  if (selected.length === 0 || selected.some(({ id }) => getQuestionFigure(id))) return selected;
+
+  const chart = pool.slice(count).find(({ id }) => getQuestionFigure(id));
+  if (chart) selected[selected.length - 1] = chart;
+  return selected;
 }
 
 function validateQuestion(question: QuizQuestion) {
@@ -174,7 +184,7 @@ export function buildFaaTimedExam(
           `${topic} requires ${target} unique questions; received ${candidates.length}.`,
         );
       }
-      return shuffle(candidates, random).slice(0, target);
+      return selectQuestions(shuffle(candidates, random), target);
     });
 
   return shuffle(selected, random).map((question) =>
@@ -197,8 +207,7 @@ export function buildPracticeDrill(
   });
   const count = Math.min(options.count ?? 60, uniquePool.length);
 
-  return shuffle(uniquePool, random)
-    .slice(0, count)
+  return selectQuestions(shuffle(uniquePool, random), count)
     .map((question) =>
       buildPresentation(question, "practice_drill", options.seed, random),
     );

@@ -10,6 +10,7 @@ import {
   Plane,
   Timer,
 } from "lucide-react";
+import { ChartQuestionFigure } from "@/components/chart-question-figure";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
@@ -457,6 +458,7 @@ function OwnerPracticeExam({ ownerId, questions }: { ownerId: string | null; que
         </h2>
       </CardHeader>
       <CardContent className={styles.examQuestionBody}>
+        <ChartQuestionFigure questionId={question.sourceQuestionId} />
         <fieldset aria-labelledby={`question-prompt-${question.sourceQuestionId}`} className="m-0 min-w-0 border-0 p-0 grid gap-3">
           <legend className="sr-only">Answer choices</legend>
           <div role="radiogroup" aria-labelledby={`question-prompt-${question.sourceQuestionId}`} className="grid gap-3">

@@ -10,6 +10,7 @@ import {
   RotateCcw,
   XCircle,
 } from "lucide-react";
+import { ChartQuestionFigure } from "@/components/chart-question-figure";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -165,6 +166,7 @@ export function QuizEngine({
                     <span className={correct ? "text-emerald-300" : "text-red-300"}>{correct ? "Correct" : "Incorrect"}</span>
                   </div>
                   <p className="font-semibold text-white">{item.prompt}</p>
+                  <ChartQuestionFigure questionId={item.id} />
                   <p className="text-slate-300">Your answer: {item.choices[answers[item.id]]}</p>
                   {!correct ? <p className="text-slate-300">Correct answer: {item.choices[item.correctIndex]}</p> : null}
                   <p className="leading-6 text-sky-100">{item.explanation}</p>
@@ -194,6 +196,7 @@ export function QuizEngine({
         <CardTitle id={`question-prompt-${question.id}`} className="pt-4 text-2xl leading-tight text-white">{question.prompt}</CardTitle>
       </CardHeader>
       <CardContent className="grid gap-4">
+        <ChartQuestionFigure questionId={question.id} />
         <fieldset aria-labelledby={`question-prompt-${question.id}`} className="m-0 min-w-0 border-0 p-0 grid gap-3">
           <legend className="sr-only">Answer choices</legend>
           <div role="radiogroup" aria-labelledby={`question-prompt-${question.id}`} className="grid gap-3">

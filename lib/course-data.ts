@@ -1,5 +1,6 @@
 import type { Module } from "@/lib/types";
 import { ACS_TOPIC_WEIGHTS, FAA_UAS_ACS_SOURCE } from "@/lib/acs-weights";
+import { RIDGWAY_CHART } from "@/lib/question-figures";
 import {
   GOVERNED_FACTS,
   MTR_NUMBERING_SUMMARY,
@@ -1074,12 +1075,22 @@ const moduleBlueprints = [
             ]
           },
           {
+            type: "image",
+            src: RIDGWAY_CHART.src,
+            alt: RIDGWAY_CHART.alt,
+            caption: `${RIDGWAY_CHART.source.label}. Study excerpt.`
+          },
+          {
+            type: "paragraph",
+            text: "In the excerpt, find Ridgway and look northeast within the same quadrangle. The large blue 14 and smaller raised 5 together read 14,500 ft MSL. The nearby black numbers label individual elevations."
+          },
+          {
             type: "callout",
             title: "Drone limitation",
             text: "MEF is MSL terrain/obstacle information. Your Part 107 altitude limit is 400 ft AGL, so don't confuse the two."
           }
         ],
-        sources: [faaSuasSource]
+        sources: [faaSuasSource, RIDGWAY_CHART.source]
       },
       {
         id: "m4-6",

@@ -76,6 +76,72 @@ function sufficientPool(extraPerTopic = 3) {
   );
 }
 
+test("both exam builders select a sectional-figure question when the bank has one", () => {
+  const { buildFaaTimedExam, buildPracticeDrill } = loadTypeScriptModule("lib/assessment-engine.ts");
+  const { getQuestionFigure } = loadTypeScriptModule("lib/question-figures.ts");
+  const chart = question("m4-q6", "Airspace", 3);
+  const pool = [...sufficientPool(), chart];
+  assert.ok(getQuestionFigure(chart.id)?.src.startsWith("/images/charts/"));
+  for (let seed = 1; seed <= 20; seed++) {
+    const timed = buildFaaTimedExam(pool, { seed });
+    const drill = buildPracticeDrill(pool, { seed });
+    for (const exam of [timed, drill]) {
+      assert.equal(exam.length, 60);
+      assert.equal(new Set(exam.map((item) => item.sourceQuestionId)).size, 60);
+      const presented = exam.find((item) => item.sourceQuestionId === chart.id);
+      assert.ok(presented);
+      assert.equal(presented.choices[presented.correctIndex], chart.choices[chart.correctIndex]);
+    }
+    assert.equal(timed.filter((item) => item.topic === "Airspace").length, 12);
+  }
+});
+
+test("both exam modes restore a chart question with its chosen answer and grade that answer", () => {
+  const { buildFaaTimedExam, buildPracticeDrill } = loadTypeScriptModule("lib/assessment-engine.ts");
+  const { createActiveExamSession, restoreActiveExamSession, createExamSubmissionController } =
+    loadTypeScriptModule("lib/exam-session.ts");
+  const { getQuestionFigure } = loadTypeScriptModule("lib/question-figures.ts");
+  const { examQuestions } = loadTypeScriptModule("lib/questions.ts");
+  const now = 1_000_000;
+  const seed = 107;
+
+  for (const [variant, build] of [["faa_timed", buildFaaTimedExam], ["practice_drill", buildPracticeDrill]]) {
+    const pool = build(examQuestions, { seed });
+    const currentIndex = pool.findIndex(({ sourceQuestionId }) => getQuestionFigure(sourceQuestionId));
+    const chart = pool[currentIndex];
+    const id = chart.sourceQuestionId;
+    const figure = getQuestionFigure(id);
+    const draft = createActiveExamSession({
+      variant,
+      seed,
+      questions: pool,
+      answers: { [id]: chart.correctIndex },
+      flags: [id],
+      currentIndex,
+      deadlineAt: variant === "faa_timed" ? now + 120_000 : null,
+    }, now);
+    const stored = JSON.stringify(draft);
+    assert.ok(!stored.includes(figure.src));
+
+    const restored = restoreActiveExamSession(JSON.parse(stored), examQuestions, now + 1000);
+    assert.ok(restored);
+    assert.equal(restored.currentIndex, currentIndex);
+    assert.deepEqual(restored.pool[currentIndex], chart);
+    assert.equal(getQuestionFigure(restored.pool[currentIndex].sourceQuestionId), figure);
+    assert.deepEqual(restored.flags, [id]);
+    assert.equal(restored.deadlineAt, draft.deadlineAt);
+
+    const controller = createExamSubmissionController();
+    controller.update(restored);
+    const result = controller.submit();
+    assert.equal(result.score, 1);
+    assert.equal(result.review[currentIndex].sourceQuestionId, id);
+    assert.equal(result.review[currentIndex].selectedAnswer, chart.choices[chart.correctIndex]);
+    assert.equal(result.review[currentIndex].correct, true);
+    assert.equal(getQuestionFigure(result.review[currentIndex].sourceQuestionId), figure);
+  }
+});
+
 test("FAA builder returns 60 unique questions at the exact target distribution", () => {
   const { buildFaaTimedExam } = loadTypeScriptModule(
     "lib/assessment-engine.ts",

@@ -198,15 +198,15 @@ test("Module 7 teaches and assesses loading, performance data, and emergency dev
   }
 });
 
-test("current database validators match Module 1, 2, and 7 review and assessment IDs", () => {
+test("current database validators match Module 1, 2, 4, and 7 review and assessment IDs", () => {
   const { moduleQuestions, examQuestions } = loadTypeScriptModule("lib/questions");
   const { flashcards } = loadTypeScriptModule("lib/flashcards");
   const directory = path.join(root, "supabase/migrations");
-  const filename = fs.readdirSync(directory).find((name) => name.endsWith("_module_1_certification_recency_retest.sql"));
-  assert.ok(filename, "Missing Module 1 progress migration");
+  const filename = fs.readdirSync(directory).find((name) => name.endsWith("_module_4_sectional_chart_questions.sql"));
+  assert.ok(filename, "Missing Module 4 progress migration");
   const sql = fs.readFileSync(path.join(directory, filename), "utf8");
 
-  for (const module of ["1", "2", "7"]) {
+  for (const module of ["1", "2", "4", "7"]) {
     const quizCount = Number(sql.match(new RegExp(`when '${module}' then (\\d+)`))[1]);
     assert.equal(quizCount, moduleQuestions.filter(({ moduleId }) => moduleId === module).length);
     const cardIds = sql.match(new RegExp(`when '${module}' then array\\[(.+)\\]`))[1].match(/fc-[\w-]+/g);
@@ -218,6 +218,29 @@ test("current database validators match Module 1, 2, and 7 review and assessment
     assert.deepEqual(new Set(bank.map(({ id }) => id)), new Set(Array.from({ length: max }, (_, i) => `exam-${topic}-${i + 1}`)));
   }
   assert.equal(Number(sql.match(/total_value > (\d+)/)[1]), examQuestions.length);
+});
+
+test("Module 4 figure questions use the dated FAA sectional and verified chart readings", () => {
+  const { getQuestionFigure, DENVER_SECTIONAL_SOURCE } = loadTypeScriptModule("lib/question-figures");
+  const { examQuestions } = loadTypeScriptModule("lib/questions");
+  assert.ok(slideById("m4-5").sources.some(({ href }) => href === DENVER_SECTIONAL_SOURCE.href));
+
+  for (const [id, answer] of [
+    ["m4-q6", "It is north of 38° N"],
+    ["m4-q7", "7,500 ft MSL floor and 12,000 ft MSL ceiling"],
+    ["m4-q8", "500 ft"],
+    ["m4-q9", "Class D"],
+    ["m4-q10", "14,500 ft MSL"],
+  ]) {
+    const question = questionById(id);
+    const figure = getQuestionFigure(id);
+    assert.equal(question.choices[question.correctIndex], answer);
+    assert.ok(examQuestions.some((item) => item.id === id));
+    assert.equal(figure.source, DENVER_SECTIONAL_SOURCE);
+    assert.ok(figure.alt.length > 0);
+    assert.ok(fs.statSync(path.join(root, "public", figure.src)).size > 0);
+  }
+  assert.equal(getQuestionFigure("exam-chart-1"), undefined);
 });
 
 test("route numbering and Class C answer keys match the FAA AIM across lessons and cards", () => {
