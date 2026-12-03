@@ -96,7 +96,7 @@ const aimRunwayMarkingsSource = {
 
 const ecfrPreflightSource = {
   label: "eCFR: 14 CFR § 107.49 Preflight Requirements",
-  href: "https://www.ecfr.gov/current/title-14/part-107/section-107.49"
+  href: OFFICIAL_REGULATORY_SOURCES.preflightPayload.url,
 };
 
 const ecfrVlosSource = {
@@ -1871,26 +1871,26 @@ const moduleBlueprints = [
         blocks: [
           {
             type: "paragraph",
-            text: "Under Part 107, the remote pilot in command must conduct a thorough preflight assessment before every operation. This is not optional — it is a legal duty. The FAA expects documented, systematic planning."
+            text: "Before flight, § 107.49 requires the remote pilot in command (PIC) to assess the operating environment, brief everyone directly involved, and confirm the aircraft is ready for the planned operation."
           },
           {
             type: "bullets",
             items: [
-              "Check weather: METARs, TAFs, visibility, wind, density altitude, and convective outlooks.",
-              "Check airspace: Sectional chart review, controlled airspace boundaries, authorization status.",
-              "Check NOTAMs and TFRs: Time-sensitive hazards, temporary restrictions.",
-              "Assess the operating site: Obstacles, people, terrain, property boundaries, privacy considerations.",
-              "Verify aircraft condition: Physical inspection, firmware updates, battery status, propeller integrity.",
-              "Brief the crew: Visual observer roles, communication protocols, emergency procedures."
+              "Assess local weather, airspace, flight restrictions, nearby people and property, and other ground hazards. Consider risks both in the air and on the ground. Check relevant NOTAMs and TFRs.",
+              "Brief everyone directly participating on conditions, emergency and contingency procedures, individual roles and responsibilities, and potential hazards.",
+              GOVERNED_FACTS.preflightAndPayload.controlLinks,
+              GOVERNED_FACTS.preflightAndPayload.availablePower,
+              GOVERNED_FACTS.preflightAndPayload.securePayload,
+              "For flights conducted over people under Subpart D, confirm the aircraft meets the requirements for its category under § 107.110, § 107.120(a), § 107.130(a), or § 107.140, as applicable."
             ]
           },
           {
             type: "callout",
             title: "Professional standard",
-            text: "A written preflight log is your best defense if anything goes wrong. The FAA will ask: 'What did you check before flight?' Be ready with an answer."
+            text: "A written checklist or preflight log can help you catch missed steps and record your decisions. Section 107.49 does not require a written log."
           }
         ],
-        sources: [faaCommercialSource]
+        sources: [ecfrPreflightSource, faaCommercialSource]
       },
       {
         id: "m7-2",
@@ -1905,20 +1905,23 @@ const moduleBlueprints = [
             type: "table",
             headers: ["Checklist phase", "What it covers"],
             rows: [
-              ["Preflight", "Weather, airspace, NOTAMs, site survey, aircraft inspection, battery check"],
-              ["Pre-takeoff", "Home point set, RTH altitude confirmed, compass calibrated, payload secure, VLOS confirmed"],
+              ["Preflight", "Weather, airspace and restrictions, site risks, crew briefing, aircraft inspection, and aircraft eligibility if operating over people under Subpart D"],
+              ["Pre-takeoff", "Home point and RTH settings checked if equipped, manufacturer-required equipment checks, and VLOS confirmed"],
               ["In-flight", "Battery monitoring, signal strength, airspeed, altitude, attitude, surrounding airspace scan"],
               ["Landing", "Approach clear, landing zone clear of people and obstacles, ground effect awareness"],
               ["Post-flight", "Battery cooling, data offload, damage inspection, maintenance log update, flight log entry"]
             ]
           },
           {
-            type: "callout",
-            title: "Memory aid",
-            text: "A checklist is not a suggestion. It is the difference between 'I think I checked that' and 'I know I checked that.'"
+            type: "bullets",
+            items: [
+              GOVERNED_FACTS.preflightAndPayload.controlLinks,
+              GOVERNED_FACTS.preflightAndPayload.availablePower,
+              GOVERNED_FACTS.preflightAndPayload.securePayload,
+            ]
           }
         ],
-        sources: [faaCommercialSource]
+        sources: [ecfrPreflightSource, faaCommercialSource]
       },
       {
         id: "m7-3",
@@ -3358,13 +3361,28 @@ const moduleBlueprints = [
               ["Construction & Engineering", "Progress monitoring, site surveys, BIM integration, cut-fill analysis"],
               ["Infrastructure Inspection", "Cell towers, bridges, power lines, wind turbines, pipelines"],
               ["Real Estate & Marketing", "Property photos, video tours, 3D walkthroughs, community aerials"],
-              ["Agriculture", "Crop health (NDVI), spraying, livestock monitoring, drainage mapping"],
+              ["Agriculture", "Crop health imaging (NDVI), livestock monitoring, drainage mapping, and Part 137 dispensing services"],
               ["Public Safety", "Search and rescue, fire scene documentation, accident reconstruction"],
               ["Defense & Government", "C-UAS, TTP development, test range operations, ISR support"]
             ]
+          },
+          {
+            type: "callout",
+            title: "Payload carriage and agricultural dispensing",
+            text: `${GOVERNED_FACTS.preflightAndPayload.hazardousMaterial} ${GOVERNED_FACTS.preflightAndPayload.securePayload} Crop imaging or mapping without dispensing does not trigger Part 137. Applying a substance for crop nourishment or pest control is a different operation. ${GOVERNED_FACTS.preflightAndPayload.agriculturalDispensing}`
           }
         ],
-        sources: [faaCommercialSource]
+        sources: [
+          faaCommercialSource,
+          ecfrPreflightSource,
+          ...[
+            OFFICIAL_REGULATORY_SOURCES.hazardousMaterialCarriage,
+            OFFICIAL_REGULATORY_SOURCES.hazardousMaterialDefinition,
+            OFFICIAL_REGULATORY_SOURCES.agriculturalOperationsDefinition,
+            OFFICIAL_REGULATORY_SOURCES.agriculturalOperatorCertificate,
+            OFFICIAL_REGULATORY_SOURCES.faaAgriculturalDispensing,
+          ].map(({ title, url }) => ({ label: title, href: url })),
+        ]
       },
       {
         id: "m13-2",

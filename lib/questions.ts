@@ -510,6 +510,33 @@ export const moduleQuestions: QuizQuestion[] = [
     explanation: GOVERNED_FACTS.inFlightEmergency.deviation
   },
   {
+    id: "m7-q8",
+    moduleId: "7",
+    topic: "Operations",
+    prompt: "The live camera feed works, but one of the flight control links fails its preflight check. What must the remote PIC do?",
+    choices: ["Take off because the video feed confirms the control links", "Postpone takeoff until every control link works properly", "Take off if the visual observer can see the aircraft"],
+    correctIndex: 1,
+    explanation: `Section 107.49(c) applies to flight control links. ${GOVERNED_FACTS.preflightAndPayload.controlLinks}`
+  },
+  {
+    id: "m7-q9",
+    moduleId: "7",
+    topic: "Operations",
+    prompt: "Preflight checks show that the system has enough power for 15 minutes in the expected conditions. The planned operation, including landing, will take 20 minutes. What should the remote PIC do?",
+    choices: ["Shorten or replan the operation so it fits within the available power", "Start as planned because the battery can power takeoff", "Use the advertised maximum flight time for the decision"],
+    correctIndex: 0,
+    explanation: `Section 107.49(d) applies to the duration you intend to operate. ${GOVERNED_FACTS.preflightAndPayload.availablePower}`
+  },
+  {
+    id: "m7-q10",
+    moduleId: "7",
+    topic: "Loading & Performance",
+    prompt: "A camera is firmly mounted, but its position interferes with the drone's handling. Total takeoff weight is within limits. What should the remote PIC do?",
+    choices: ["Fly as planned because the camera is secure", "Fly as planned because takeoff weight is within limits", "Remove or reposition the camera and verify normal handling before proceeding"],
+    correctIndex: 2,
+    explanation: `Section 107.49(e) requires both security and acceptable handling. ${GOVERNED_FACTS.preflightAndPayload.securePayload}`
+  },
+  {
     id: "m8-q1",
     moduleId: "8",
     topic: "Operations",
@@ -1459,6 +1486,22 @@ export const examQuestions: QuizQuestion[] = [
     choices: [`${GOVERNED_FACTS.recency.part61InitialCourseCode}, the initial training course`, "Neither online course, because a new UAG knowledge test is required", `${GOVERNED_FACTS.recency.currentPart61CourseCode}, the Part 61 recurrent course`],
     correctIndex: 2,
     explanation: REMOTE_PILOT_RECURRENT_COURSES
+  },
+  {
+    id: "exam-reg-22",
+    topic: "Regulations",
+    prompt: "A customer wants you to carry a substance classified as hazardous under 49 CFR § 171.8. The package is secure and within weight limits. You have only ordinary Part 107 authority. What should you do?",
+    choices: ["Accept if the package stays sealed", "Decline because ordinary Part 107 authority does not permit hazardous material carriage", "Accept if you stay over the customer's property"],
+    correctIndex: 1,
+    explanation: `Section 107.36 governs the material itself. ${GOVERNED_FACTS.preflightAndPayload.hazardousMaterial}`
+  },
+  {
+    id: "exam-reg-23",
+    topic: "Regulations",
+    prompt: "A commercial drone operator who maps crops is asked to apply a substance for plant nourishment. What new FAA requirements apply to the dispensing operation?",
+    choices: ["The remote pilot certificate and permission from the landowner cover the operation", "The operator only needs to update the aircraft's Part 107 registration", "The operator needs a Part 137 agricultural aircraft operator certificate and any applicable FAA exemptions and authorizations"],
+    correctIndex: 2,
+    explanation: `Applying a substance for plant nourishment falls within the definition in § 137.3. ${GOVERNED_FACTS.preflightAndPayload.agriculturalDispensing}`
   },
   {
     id: "exam-ops-12",

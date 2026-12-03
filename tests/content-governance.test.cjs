@@ -198,18 +198,60 @@ test("Module 7 teaches and assesses loading, performance data, and emergency dev
   }
 });
 
+test("Modules 7 and 13 teach and assess preflight and payload requirements", () => {
+  const { GOVERNED_FACTS, OFFICIAL_REGULATORY_SOURCES } = loadTypeScriptModule("lib/regulatory-sources");
+  const { CRAM_PREFLIGHT_AND_PAYLOAD } = loadTypeScriptModule("lib/cram-sheet-data");
+  const preflight = slideById("m7-1");
+  const checklist = JSON.stringify(slideById("m7-2").blocks);
+  const industry = slideById("m13-1");
+  const preflightText = JSON.stringify(preflight.blocks);
+  const industryText = JSON.stringify(industry.blocks);
+  const cram = CRAM_PREFLIGHT_AND_PAYLOAD.map(({ value }) => value);
+
+  assert.match(preflightText, /107\.49 does not require a written log/i);
+  assert.match(preflightText, /emergency and contingency procedures/);
+  assert.match(preflightText, /Subpart D.*category/);
+  for (const [id, key, answer] of [
+    ["m7-q8", "controlLinks", /postpone.*every control link/i],
+    ["m7-q9", "availablePower", /shorten or replan.*available power/i],
+    ["m7-q10", "securePayload", /remove or reposition.*handling/i],
+    ["exam-reg-22", "hazardousMaterial", /decline.*hazardous material/i],
+    ["exam-reg-23", "agriculturalDispensing", /Part 137.*applicable FAA exemptions/i],
+  ]) {
+    const fact = GOVERNED_FACTS.preflightAndPayload[key];
+    const question = questionById(id);
+    assert.match(question.choices[question.correctIndex], answer);
+    assert.ok(question.explanation.includes(fact));
+    assert.ok(cram.includes(fact));
+    if (id.startsWith("m7-")) {
+      assert.ok(preflightText.includes(fact));
+      assert.ok(checklist.includes(fact));
+      assert.equal(question.moduleId, "7");
+    } else {
+      assert.ok(industryText.includes(fact));
+    }
+  }
+  assert.match(industryText, /mapping.*without dispensing/i);
+  assert.ok(preflight.sources.some(({ href }) => href === OFFICIAL_REGULATORY_SOURCES.preflightPayload.url));
+  for (const key of ["hazardousMaterialCarriage", "hazardousMaterialDefinition", "agriculturalOperationsDefinition", "agriculturalOperatorCertificate", "faaAgriculturalDispensing"]) {
+    assert.ok(industry.sources.some(({ href }) => href === OFFICIAL_REGULATORY_SOURCES[key].url));
+  }
+});
+
 test("current database validators match Module 1, 2, 4, and 7 review and assessment IDs", () => {
   const { moduleQuestions, examQuestions } = loadTypeScriptModule("lib/questions");
   const { flashcards } = loadTypeScriptModule("lib/flashcards");
   const directory = path.join(root, "supabase/migrations");
-  const filename = fs.readdirSync(directory).find((name) => name.endsWith("_module_4_sectional_chart_questions.sql"));
-  assert.ok(filename, "Missing Module 4 progress migration");
+  const filename = fs.readdirSync(directory).find((name) => name.endsWith("_module_7_preflight_module_13_payload.sql"));
+  assert.ok(filename, "Missing preflight and payload progress migration");
   const sql = fs.readFileSync(path.join(directory, filename), "utf8");
+  const flashcardMigration = path.join(directory, "20261203192241_module_4_sectional_chart_questions.sql");
+  const flashcardSql = fs.readFileSync(flashcardMigration, "utf8");
 
   for (const module of ["1", "2", "4", "7"]) {
     const quizCount = Number(sql.match(new RegExp(`when '${module}' then (\\d+)`))[1]);
     assert.equal(quizCount, moduleQuestions.filter(({ moduleId }) => moduleId === module).length);
-    const cardIds = sql.match(new RegExp(`when '${module}' then array\\[(.+)\\]`))[1].match(/fc-[\w-]+/g);
+    const cardIds = flashcardSql.match(new RegExp(`when '${module}' then array\\[(.+)\\]`))[1].match(/fc-[\w-]+/g);
     assert.deepEqual(cardIds, flashcards.filter(({ moduleId }) => moduleId === module).map(({ id }) => id));
   }
   for (const topic of ["performance", "reg"]) {
@@ -321,6 +363,7 @@ test(
       "part-107-operating-limitations",
       "in-flight-emergency",
       "loading-performance",
+      "preflight-and-payload",
       "registration",
       "alcohol-drug-restrictions",
       "recurrent-training-certificate-terminology",

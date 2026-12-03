@@ -94,6 +94,14 @@ export const CRAM_MOVING_VEHICLES = [
   { label: "Operating from a moving vehicle", value: GOVERNED_FACTS.operationsOverPeople.operatingFromVehicle },
 ] as const;
 
+export const CRAM_PREFLIGHT_AND_PAYLOAD = [
+  { label: "Control links (§ 107.49)", value: GOVERNED_FACTS.preflightAndPayload.controlLinks },
+  { label: "Available power (§ 107.49)", value: GOVERNED_FACTS.preflightAndPayload.availablePower },
+  { label: "Payload security and handling (§ 107.49)", value: GOVERNED_FACTS.preflightAndPayload.securePayload },
+  { label: "Hazardous material (§ 107.36)", value: GOVERNED_FACTS.preflightAndPayload.hazardousMaterial },
+  { label: "Agricultural dispensing (Part 137)", value: GOVERNED_FACTS.preflightAndPayload.agriculturalDispensing },
+] as const;
+
 export const CRAM_LOADING_PERFORMANCE = [
   { label: "Loading and balance", value: GOVERNED_FACTS.loadingPerformance.balance },
   { label: "Fixed-wing turns", value: GOVERNED_FACTS.loadingPerformance.fixedWingTurn },

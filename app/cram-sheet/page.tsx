@@ -8,6 +8,7 @@ import {
   CRAM_MOVING_VEHICLES,
   CRAM_OPERATING_LIMITS,
   CRAM_OPERATIONS_OVER_PEOPLE,
+  CRAM_PREFLIGHT_AND_PAYLOAD,
   CRAM_TEST_FORMAT,
   CRAM_WEATHER_MINIMUMS,
 } from "@/lib/cram-sheet-data";
@@ -162,6 +163,27 @@ export default function CramSheetPage() {
         <p className="mt-3 text-xs text-muted-foreground print:text-gray-700">
           Loading sources: <a className="underline" href={OFFICIAL_REGULATORY_SOURCES.loadingStudyGuide.url}>FAA Remote Pilot Study Guide, Chapter 4</a>
           {" · "}<a className="underline" href={OFFICIAL_REGULATORY_SOURCES.preflightPayload.url}>14 CFR § 107.49</a>
+        </p>
+      </section>
+
+      <section className="rounded-xl border bg-card p-6 print:border-black print:bg-white print:p-2">
+        <h2 className="text-lg font-bold mb-3 text-primary print:text-black print:text-base">
+          Preflight &amp; Payload
+        </h2>
+        <div className="grid gap-2 sm:grid-cols-2 text-sm">
+          {CRAM_PREFLIGHT_AND_PAYLOAD.map(({ label, value }) => (
+            <div key={label}>
+              <span className="font-semibold">{label}</span>{" "}
+              <span className="text-muted-foreground print:text-gray-700">{value}</span>
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 text-xs text-muted-foreground print:text-gray-700">
+          <a className="underline" href={OFFICIAL_REGULATORY_SOURCES.preflightPayload.url}>14 CFR § 107.49</a>
+          {" · "}<a className="underline" href={OFFICIAL_REGULATORY_SOURCES.hazardousMaterialCarriage.url}>14 CFR § 107.36</a>
+          {" · "}<a className="underline" href={OFFICIAL_REGULATORY_SOURCES.agriculturalOperationsDefinition.url}>14 CFR § 137.3</a>
+          {" · "}<a className="underline" href={OFFICIAL_REGULATORY_SOURCES.agriculturalOperatorCertificate.url}>14 CFR § 137.11</a>
+          {" · "}<a className="underline" href={OFFICIAL_REGULATORY_SOURCES.faaAgriculturalDispensing.url}>FAA Part 137 guidance</a>
         </p>
       </section>
 
