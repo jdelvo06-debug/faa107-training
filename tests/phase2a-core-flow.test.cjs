@@ -384,13 +384,16 @@ test("successful final submission clears the active session and stores one attem
   try {
     const {
       completeExamAttempt,
+      createExamDraft,
+      getActiveExamDraftId,
       getProgress,
       saveActiveExamSession,
     } = loadTypeScriptModule("lib/progress-storage.ts");
     const { createActiveExamSession } = loadTypeScriptModule(
       "lib/exam-session.ts",
     );
-    saveActiveExamSession(
+    const draft = createExamDraft(null);
+    assert.equal(saveActiveExamSession(
       createActiveExamSession(
         {
           questionIds: ["q1"],
@@ -401,7 +404,9 @@ test("successful final submission clears the active session and stores one attem
         },
         Date.now(),
       ),
-    );
+      draft,
+      true,
+    ), "saved");
 
     const completion = completeExamAttempt({
       score: 1,
@@ -409,9 +414,9 @@ test("successful final submission clears the active session and stores one attem
       passed: true,
       topicScores: { Operations: { correct: 1, total: 1 } },
       flaggedCount: 0,
-    });
+    }, draft);
 
-    assert.equal(values.has("faa107-active-exam-v1"), false);
+    assert.equal(getActiveExamDraftId(null), null);
     assert.deepEqual(completion, { persisted: true, activeSessionCleared: true });
     assert.equal(getProgress().examAttempts.length, 1);
     assert.equal(getProgress().recentActivity.length, 1);
@@ -420,7 +425,7 @@ test("successful final submission clears the active session and stores one attem
   }
 });
 
-test("failed final persistence returns a recoverable result and safely attempts cleanup", () => {
+test("failed in-memory exam submission returns a recoverable result without clearing another draft", () => {
   const originalWindow = global.window;
   let cleanupAttempts = 0;
   global.window = {
@@ -438,7 +443,7 @@ test("failed final persistence returns a recoverable result and safely attempts 
   };
 
   try {
-    const { completeExamAttempt } = loadTypeScriptModule(
+    const { completeExamAttempt, createExamDraft } = loadTypeScriptModule(
       "lib/progress-storage.ts",
     );
     let completion;
@@ -450,13 +455,13 @@ test("failed final persistence returns a recoverable result and safely attempts 
         passed: true,
         topicScores: { Operations: { correct: 7, total: 10 } },
         flaggedCount: 1,
-      });
+      }, createExamDraft(null), true);
     });
     assert.deepEqual(completion, {
       persisted: false,
       activeSessionCleared: false,
     });
-    assert.equal(cleanupAttempts, 1);
+    assert.equal(cleanupAttempts, 0);
   } finally {
     global.window = originalWindow;
   }
@@ -502,7 +507,7 @@ test("active exam saves fail safely when localStorage setItem throws", () => {
   };
 
   try {
-    const { saveActiveExamSession } = loadTypeScriptModule(
+    const { createExamDraft, saveActiveExamSession } = loadTypeScriptModule(
       "lib/progress-storage.ts",
     );
     const { createActiveExamSession } = loadTypeScriptModule(
@@ -519,10 +524,10 @@ test("active exam saves fail safely when localStorage setItem throws", () => {
     let result;
 
     assert.doesNotThrow(() => {
-      result = saveActiveExamSession(session);
+      result = saveActiveExamSession(session, createExamDraft(null), true);
       continued = true;
     });
-    assert.equal(result, false);
+    assert.equal(result, "unavailable");
     assert.equal(continued, true, "exam state updates must continue in memory");
   } finally {
     global.window = originalWindow;

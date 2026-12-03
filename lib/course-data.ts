@@ -2,6 +2,15 @@ import type { Module } from "@/lib/types";
 import { ACS_TOPIC_WEIGHTS, FAA_UAS_ACS_SOURCE } from "@/lib/acs-weights";
 import {
   GOVERNED_FACTS,
+  MTR_NUMBERING_SUMMARY,
+  NIGHT_LIGHTING_SUMMARY,
+  NIGHT_TRAINING_REQUIREMENT,
+  OFFICIAL_REGULATORY_SOURCES,
+  OPEN_CIRCLE_AIRPORT_SYMBOL,
+  TYPICAL_CLASS_C_CORE,
+  TYPICAL_CLASS_C_SHELF,
+  VLOS_ABILITY_REQUIREMENT,
+  VLOS_WHO_MAINTAINS_IT,
   NON_CEILING_CLOUD_CLEARANCE_REMINDER,
   OPERATIONS_OVER_PEOPLE_SUMMARIES,
   SAFETY_EVENT_REPORTING_SUMMARY,
@@ -62,6 +71,36 @@ const ecfrPart91AlcoholSource = {
 const faaSampleQuestionsSource = {
   label: "FAA: UAG Sample Questions and Testing Supplement Guidance",
   href: "https://www.faa.gov/sites/faa.gov/files/training_testing/testing/test_questions/uag_questions.pdf"
+};
+
+const aimControlledAirspaceSource = {
+  label: "FAA AIM 3-2: Controlled Airspace",
+  href: "https://www.faa.gov/Air_traffic/publications/atpubs/aim_html/chap3_section_2.html"
+};
+
+const aimMilitaryRoutesSource = {
+  label: "FAA AIM 3-5-2: Military Training Routes",
+  href: "https://www.faa.gov/Air_traffic/publications/atpubs/aim_html/chap3_section_5.html"
+};
+
+const aimRunwayMarkingsSource = {
+  label: "FAA AIM 2-3-3: Runway Markings",
+  href: "https://www.faa.gov/Air_traffic/publications/atpubs/aim_html/chap2_section_3.html"
+};
+
+const ecfrPreflightSource = {
+  label: "eCFR: 14 CFR § 107.49 Preflight Requirements",
+  href: "https://www.ecfr.gov/current/title-14/part-107/section-107.49"
+};
+
+const ecfrVlosSource = {
+  label: "eCFR: 14 CFR § 107.31 Visual Line of Sight",
+  href: "https://www.ecfr.gov/current/title-14/part-107/section-107.31"
+};
+
+const ecfrNightOpsSource = {
+  label: "eCFR: 14 CFR § 107.29 Operation at Night",
+  href: "https://www.ecfr.gov/current/title-14/part-107/section-107.29"
 };
 
 const moduleBlueprints = [
@@ -232,7 +271,7 @@ const moduleBlueprints = [
               ["VLOS", "Visual line of sight with unaided vision except corrective lenses."],
               ["LAANC", "The FAA system used for near real-time controlled airspace authorizations."],
               ["AGL", "Altitude above ground level."],
-              ["NOTAM", "Notice to Air Missions with time-sensitive aviation information."]
+              ["NOTAM", "Notice to Airmen with time-sensitive aviation information."]
             ]
           }
         ]
@@ -349,8 +388,8 @@ const moduleBlueprints = [
           {
             type: "bullets",
             items: [
-              "The remote pilot or visual observer must be able to see the aircraft with unaided vision.",
-              "Corrective lenses are allowed.",
+              VLOS_ABILITY_REQUIREMENT,
+              VLOS_WHO_MAINTAINS_IT,
               "VLOS supports traffic avoidance, attitude awareness, and hazard recognition.",
               "Beyond visual line of sight operations require a waiver."
             ]
@@ -361,7 +400,7 @@ const moduleBlueprints = [
             text: "A visual observer can help, but the remote pilot in command remains responsible for safe operation."
           }
         ],
-        sources: [faaCommercialSource, faaWaiverSource]
+        sources: [ecfrVlosSource, faaWaiverSource]
       },
       {
         id: "m2-5",
@@ -408,13 +447,14 @@ const moduleBlueprints = [
             type: "bullets",
             items: [
               "Part 107 pilots may fly at night without a waiver when rule requirements are met.",
-              "The remote pilot must have completed updated initial testing or recurrent training that includes night operations.",
-              "The aircraft must have anti-collision lighting visible for at least 3 statute miles.",
-              "Controlled airspace still requires authorization."
+              NIGHT_TRAINING_REQUIREMENT,
+              NIGHT_LIGHTING_SUMMARY,
+              "Outside Alaska, civil twilight covers the 30 minutes before official sunrise and the 30 minutes after official sunset. In Alaska, use the Air Almanac definition.",
+              GOVERNED_FACTS.airspaceWeather.authorizationSummary
             ]
           }
         ],
-        sources: [faaCommercialSource, faaPeopleSource]
+        sources: [ecfrNightOpsSource]
       },
       {
         id: "m2-8",
@@ -445,9 +485,8 @@ const moduleBlueprints = [
           {
             type: "bullets",
             items: [
-              `Report qualifying safety events to the FAA within ${GOVERNED_FACTS.operatingLimitations.safetyEventReportDays} days.`,
-              "A qualifying event includes serious injury or loss of consciousness.",
-              `Property damage qualifies only when it is to property other than the small unmanned aircraft and repair cost or fair-market value exceeds $${GOVERNED_FACTS.operatingLimitations.propertyDamageThresholdExclusiveDollars}.`,
+              "The remote pilot in command is responsible for reporting qualifying events to the FAA.",
+              "Damage to the small unmanned aircraft itself does not count toward the property damage criterion.",
               "Good operational records make reporting faster and more accurate."
             ]
           },
@@ -456,7 +495,11 @@ const moduleBlueprints = [
             title: "Study note",
             text: SAFETY_EVENT_REPORTING_SUMMARY
           }
-        ]
+        ],
+        sources: [{
+          label: OFFICIAL_REGULATORY_SOURCES.safetyEventReporting.title,
+          href: OFFICIAL_REGULATORY_SOURCES.safetyEventReporting.url
+        }]
       },
       {
         id: "m2-10",
@@ -543,7 +586,7 @@ const moduleBlueprints = [
           {
             type: "bullets",
             items: [
-              "Controlled airspace: Class B, C, D, and some Class E — ATC manages traffic here.",
+              "Controlled airspace includes Classes A, B, C, D, and E. Part 107 authorization requirements are a separate question.",
               "Uncontrolled airspace: Class G — no ATC services, often your best bet for drone operations.",
               "Most Part 107 pilots fly in Class G most of the time. Authorization opens up the rest.",
               "Flying in controlled airspace without authorization can result in enforcement action."
@@ -592,13 +635,13 @@ const moduleBlueprints = [
         blocks: [
           {
             type: "paragraph",
-            text: "Class C airspace surrounds mid-size airports with operating control towers and radar services. It has a two-ring structure: an inner ring (5 NM radius) from surface to 1,200 AGL, and an outer ring (10 NM radius) from 1,200 to 4,000 AGL."
+            text: "Class C airspace typically has a surface core and an outer shelf. Each airport has its own configuration, and sectional charts show the actual altitude limits in feet MSL."
           },
           {
             type: "bullets",
             items: [
-              "Inner ring: 5 NM radius, surface to 1,200 ft AGL.",
-              "Outer ring: 10 NM radius, 1,200 ft AGL to 4,000 ft AGL.",
+              `Typical core: ${TYPICAL_CLASS_C_CORE}.`,
+              `Typical shelf: ${TYPICAL_CLASS_C_SHELF}.`,
               "Part 107 authorization is required for operations in Class C.",
               "Two-way radio communication is required for manned aircraft entry."
             ]
@@ -609,7 +652,7 @@ const moduleBlueprints = [
             text: "Class C = \"Crowded\" but not the busiest. Two rings, authorization required."
           }
         ],
-        sources: [faaAirspaceSource]
+        sources: [aimControlledAirspaceSource]
       },
       {
         id: "m3-4",
@@ -654,7 +697,7 @@ const moduleBlueprints = [
               "Class E at the surface: Dashed magenta boundaries can depict an airport surface area (Class E2) or an extension area.",
               GOVERNED_FACTS.airspaceWeather.authorizationSummary,
               "700 ft AGL Class E: Shaded magenta vignette. Most drone ops below this are unaffected.",
-              "1,200 ft AGL Class E: Starts at 1,200 AGL in most of the country. Below 400 ft, you're clear.",
+              "Where Class E starts at 1,200 ft AGL, a flight below that floor is outside that layer. Check for other airspace and restrictions that may still apply.",
               "En route Class E: Above 14,500 ft MSL. Not relevant for small UAS."
             ]
           },
@@ -729,25 +772,24 @@ const moduleBlueprints = [
         blocks: [
           {
             type: "paragraph",
-            text: "Military Training Routes are used by military aircraft for low-altitude, high-speed training. VR routes are for visual flight, IR routes for instrument flight. The numbers after the route tell you the segment width."
+            text: "Military Training Routes are used for military flight training. VR identifies a VFR route and IR identifies an IFR route. The number of digits tells you about segment altitude."
           },
           {
             type: "bullets",
             items: [
-              "VR routes can go as low as the surface. IR routes typically at or above 1,500 AGL.",
-              "Routes with 4-digit numbers have segments 4 NM or wider.",
-              "Routes with 3-digit numbers have segments narrower than 4 NM — more confined.",
-              "MTRs are depicted on sectional charts as gray lines with route numbers.",
+              MTR_NUMBERING_SUMMARY,
+              "The route identifier does not specify its width. A three-digit route can also contain low-altitude segments.",
+              "On sectional charts, look for the line labeled with the route identifier and confirm its meaning using the chart legend.",
               "Aircraft on MTRs may be moving at 250+ knots — you won't see them until they're on top of you."
             ]
           },
           {
             type: "callout",
             title: "Part 107 priority",
-            text: "If you're flying near an MTR, stay low, stay visual, and yield right of way. Manned military traffic has priority."
+            text: "An MTR may be used by fast, low-flying aircraft. Check route information as part of preflight planning, maintain visual line of sight, and yield right of way to other aircraft."
           }
         ],
-        sources: [faaAirspaceSource, faaSuasSource]
+        sources: [aimMilitaryRoutesSource, faaSuasSource]
       },
       {
         id: "m3-9",
@@ -783,7 +825,7 @@ const moduleBlueprints = [
         blocks: [
           {
             type: "paragraph",
-            text: "NOTAMs (Notice to Air Missions) provide time-sensitive information about hazards, closures, or changes to the National Airspace System. They are a required preflight check for all pilots — including remote pilots."
+            text: "NOTAMs (Notices to Airmen) provide time-sensitive information about hazards, closures, or changes to the National Airspace System. Review relevant notices when assessing local airspace and flight restrictions before a Part 107 operation."
           },
           {
             type: "table",
@@ -800,12 +842,12 @@ const moduleBlueprints = [
             items: [
               "Check NOTAMs through 1800wxbrief.com, aviation apps, or FSS.",
               "Filter for NOTAMs relevant to your operating area and altitude.",
-              "A 'no NOTAMs' result doesn't mean you skip the check — it means you confirmed the airspace is clear.",
+              "No matching NOTAMs does not establish that the area is clear for flight. Check airspace, restrictions, and any required authorization separately.",
               "Document your NOTAM check as part of your preflight record."
             ]
           }
         ],
-        sources: [faaAirspaceSource, faaTfrSource]
+        sources: [{ label: "FAA: What is a NOTAM?", href: "https://www.faa.gov/about/initiatives/notam/what_is_a_notam" }, faaTfrSource, ecfrPreflightSource]
       }
     ]
   },
@@ -1010,18 +1052,12 @@ const moduleBlueprints = [
             text: "Airport symbols tell you whether an airport has a control tower, what type of airport it is, and whether services are available. For drone pilots, the key question is whether the airport sits inside controlled airspace requiring authorization."
           },
           {
-            type: "image",
-            src: "/images/charts/airport-symbols.png",
-            alt: "FAA sectional chart airport symbols and cultural features",
-            caption: "FAA Chart Users' Guide — airport and related symbols. Blue = towered, magenta = non-towered. Open circle = hard-surfaced runway; tick marks = services available."
-          },
-          {
             type: "table",
             headers: ["Symbol feature", "Meaning"],
             rows: [
               ["Blue airport symbol", "Towered airport"],
               ["Magenta airport symbol", "Non-towered airport"],
-              ["Open circle", "Hard-surfaced runway longer than 1,500 ft"],
+              ["Open circle (public-use landplane)", OPEN_CIRCLE_AIRPORT_SYMBOL],
               ["Tick marks", "Fuel/services available"],
               ["Heliport symbol", "Helicopter landing area — expect low-level traffic"]
             ]
@@ -1032,7 +1068,10 @@ const moduleBlueprints = [
             text: "A non-towered airport can still sit under controlled airspace. Always read the airspace boundary, not just the airport color."
           }
         ],
-        sources: [faaSuasSource]
+        sources: [{
+          label: "FAA Chart Users’ Guide: Sectional and Terminal Charts, Airports",
+          href: "https://aeronav.faa.gov/user_guide/cug-complete_20260709.pdf#page=23"
+        }]
       },
       {
         id: "m4-8",
@@ -1266,7 +1305,7 @@ const moduleBlueprints = [
             rows: [
               ["Threshold markings", "Beginning of the runway available for landing — parallel white bars"],
               ["Runway numbers", "Magnetic heading rounded to nearest 10° — e.g., Runway 09 points ~090°"],
-              ["Displaced threshold", "Landing area starts farther down — marked area before it is for taxi/takeoff only"],
+              ["Displaced threshold", "Landing in that direction starts farther down. Pavement before the threshold is available for takeoff in either direction and landing from the opposite direction."],
               ["Hold short lines", "Where aircraft must stop before entering active runway — double solid, double dashed"],
               ["Centerline", "Dashed white line down the middle of the runway"]
             ]
@@ -1274,10 +1313,10 @@ const moduleBlueprints = [
           {
             type: "callout",
             title: "Why it matters",
-            text: "Knowing which direction the runway faces helps you anticipate where aircraft will come from. Runway 27 means traffic approaches from the west and departs to the west."
+            text: "Knowing which direction the runway faces helps you anticipate where aircraft will come from. Runway 27 is aligned roughly 270° magnetic. Traffic landing on Runway 27 approaches from the east and travels west, the same direction as departures on Runway 27."
           }
         ],
-        sources: [faaSuasSource]
+        sources: [aimRunwayMarkingsSource]
       },
       {
         id: "m5-6",
@@ -1481,10 +1520,10 @@ const moduleBlueprints = [
             rows: [
               ["Station ID", "KCAE", "Columbia Metropolitan Airport"],
               ["Date/time", "061553Z", "6th day, 15:53 UTC"],
-              ["Wind", "24012G18KT", "From 240° at 12 knots, gusting 18"],
+              ["Wind", "24012G18KT", "From 240° true at 12 knots, gusting 18"],
               ["Visibility", "10SM", "10 statute miles"],
               ["Weather", "-RA BR", "Light rain, mist"],
-              ["Clouds", "BKN025 OVC040", "Broken at 2,500 ft, overcast at 4,000 ft"],
+              ["Clouds", "BKN025 OVC040", "Broken at 2,500 ft AGL, overcast at 4,000 ft AGL"],
               ["Temp/Dew", "22/18", "Temperature 22°C, dew point 18°C"],
               ["Altimeter", "A2992", "29.92 inHg"]
             ]
@@ -1492,10 +1531,10 @@ const moduleBlueprints = [
           {
             type: "callout",
             title: "Drone pilot focus",
-            text: "For Part 107, the most important METAR elements are visibility (must be ≥3 SM), wind (affects performance), and cloud ceilings (clearance = 500 ft below)."
+            text: "Use the METAR as a nearby observation. Check conditions at the operating site. Part 107 applies visibility minimums at the control station and clearance to clouds, including scattered clouds that do not form a ceiling."
           }
         ],
-        sources: [faaSuasSource]
+        sources: [{ label: "FAA AIM 7-1: Meteorology", href: "https://www.faa.gov/air_traffic/publications/aim_html/chap7_section_1.html" }, ecfrOperatingLimitsSource]
       },
       {
         id: "m6-3",
@@ -1531,7 +1570,7 @@ const moduleBlueprints = [
         blocks: [
           {
             type: "paragraph",
-            text: "Wind is reported as the direction the wind is coming FROM, in degrees true. Speed is in knots. A wind of 24012KT means the wind is blowing from 240° at 12 knots. Gusts are reported when speed varies by 10+ knots."
+            text: "In a METAR or TAF, wind direction is where the wind comes from and is given in degrees true. Speed is in knots. For example, 24012KT means wind from 240° true at 12 knots. A tower’s runway wind is given in degrees magnetic."
           },
           {
             type: "table",
@@ -1551,7 +1590,7 @@ const moduleBlueprints = [
             text: "Check your drone manual for its maximum wind rating. Most consumer drones handle 20-25 knots, but gusts near that limit are risky. When in doubt, don't fly."
           }
         ],
-        sources: [faaSuasSource]
+        sources: [{ label: "FAA AIM 7-1: Meteorology", href: "https://www.faa.gov/air_traffic/publications/aim_html/chap7_section_1.html" }, { label: "FAA AIM 4-3: Airport Operations", href: "https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap4_section_3.html" }]
       },
       {
         id: "m6-5",
@@ -1584,10 +1623,10 @@ const moduleBlueprints = [
           {
             type: "callout",
             title: "Exam trap",
-            text: "BKN at 1,200 ft means the ceiling is 1,200 ft. Your drone can fly up to 400 ft AGL. That is fine, but you must also maintain 500 ft below the ceiling — meaning stay at or below 700 ft AGL. The exam may conflate these numbers."
+            text: "With a cloud base at 1,200 ft AGL, the vertical clearance calculation gives 700 ft AGL. The standard 400 ft AGL limit is lower and still applies in this example. Check both limits and use the more restrictive one."
           }
         ],
-        sources: [faaSuasSource]
+        sources: [{ label: "FAA AIM 7-1: Meteorology", href: "https://www.faa.gov/air_traffic/publications/aim_html/chap7_section_1.html" }, ecfrOperatingLimitsSource]
       },
       {
         id: "m6-6",
@@ -1632,8 +1671,8 @@ const moduleBlueprints = [
             items: [
               "Hot + high + humid = the three H's of bad density altitude. All three reduce air density.",
               "Thin air means propellers generate less thrust and motors work harder.",
-              "Battery efficiency drops at high density altitude because cooling is less effective.",
-              "Your drone that flies 25 minutes at sea level may get 15-18 minutes at 7,000 ft density altitude.",
+              "Higher power demand in thinner air can reduce endurance. Check performance data for the aircraft and conditions.",
+              "Endurance loss varies by aircraft and conditions. Use manufacturer limits and leave a landing reserve.",
               "Density altitude affects takeoff, climb rate, maneuverability, and endurance."
             ]
           },
@@ -1822,10 +1861,10 @@ const moduleBlueprints = [
           {
             type: "callout",
             title: "Return-to-home planning",
-            text: "Never fly downwind on the outbound leg assuming you will have the same groundspeed coming back. Plan your return point at 30-40% battery, not 10%."
+            text: "Plan for a slower return into the wind and enough energy left for landing. Use the aircraft’s performance, the wind, and your landing reserve to decide when to turn back. A fixed battery percentage cannot account for those conditions."
           }
         ],
-        sources: [faaCommercialSource]
+        sources: [ecfrPreflightSource]
       },
       {
         id: "m7-4",
@@ -1843,17 +1882,17 @@ const moduleBlueprints = [
               "Store batteries at storage voltage (~3.8V per cell), not fully charged, for longevity and safety.",
               "Never charge batteries unattended or immediately after flight — let them cool first.",
               "Transport batteries in fireproof LiPo bags, especially when traveling.",
-              "Cold weather: batteries lose capacity. Warm them to ambient temperature before flight.",
+              "Cold can reduce available battery power and endurance. Follow the manufacturer’s temperature limits for storage, charging, and launch.",
               "A puffed battery is a fire waiting to happen. Dispose of it properly — do not attempt to 'fix' it."
             ]
           },
           {
             type: "callout",
             title: "Emergency protocol",
-            text: "If a battery catches fire, it produces toxic smoke and extreme heat. Have a fire extinguisher rated for electrical fires (Class C) or a LiPo-safe containment method."
+            text: "A lithium battery fire can produce intense heat and hazardous smoke. Plan for evacuation, keep people clear, and follow your emergency procedures. Follow the manufacturer’s handling and charging instructions to reduce fire risk."
           }
         ],
-        sources: [faaCommercialSource]
+        sources: [{ label: "FAA AC 107-2A: Battery Fires and Safe Handling", href: "https://www.faa.gov/documentlibrary/media/advisory_circular/ac_107-2a.pdf#page=92" }]
       },
       {
         id: "m7-5",
@@ -1868,7 +1907,7 @@ const moduleBlueprints = [
             type: "table",
             headers: ["Lost link element", "What the pilot must know"],
             rows: [
-              ["RTH altitude", "Must be set above all obstacles in the flight path — 400 ft is common but check terrain"],
+              ["RTH altitude", "Choose a route and height that clear terrain and obstacles and comply with authorization, altitude, and cloud-clearance limits"],
               ["RTH behavior", "Does it climb to RTH alt, fly home, then descend? Or descend at current position? Know your drone."],
               ["Signal recovery", "Most drones re-link when back in range — the pilot can cancel RTH and resume manual control"],
               ["Battery during RTH", "If lost link happens far away, the drone may not have enough battery to return — plan around this"],
@@ -1878,10 +1917,10 @@ const moduleBlueprints = [
           {
             type: "callout",
             title: "Preflight must-do",
-            text: "Always set and confirm the RTH altitude before takeoff. If your RTH altitude is 100 ft and there is a 150 ft tower between you and the drone, the aircraft will hit it."
+            text: "Verify how the manufacturer measures return height and what the aircraft will do after lost link. If no return path clears obstacles within the applicable limits, change the flight plan before takeoff."
           }
         ],
-        sources: [faaCommercialSource]
+        sources: [ecfrPreflightSource, ecfrOperatingLimitsSource]
       },
       {
         id: "m7-6",
@@ -1919,13 +1958,14 @@ const moduleBlueprints = [
         blocks: [
           {
             type: "paragraph",
-            text: "A visual observer extends the remote PIC's situational awareness. Under Part 107, the VO must maintain VLOS and communicate aircraft position, nearby traffic, and hazards to the remote PIC."
+            text: "A visual observer extends the remote PIC's situational awareness. Under Part 107, a visual observer is optional. When used, the observer and the rest of the crew have specific sight and coordination duties."
           },
           {
             type: "bullets",
             items: [
-              "A visual observer must be positioned to see the aircraft throughout the operation.",
-              "Communication must be effective and continuous — verbal, hand signals, or radio.",
+              VLOS_ABILITY_REQUIREMENT,
+              VLOS_WHO_MAINTAINS_IT,
+              "The remote PIC, person at the controls, and visual observer must maintain effective communication with one another at all times.",
               "The VO does not relieve the remote PIC of responsibility for safe operation.",
               "Brief the VO on emergency procedures, lost link plan, and airspace boundaries before flight.",
               "If the VO loses sight of the aircraft, they must call it out immediately."
@@ -1937,7 +1977,7 @@ const moduleBlueprints = [
             text: "The best VO knows aviation. They can call 'Cessna at your ten o'clock, low' before you hear the engine. That is worth more than any equipment."
           }
         ],
-        sources: [faaCommercialSource, faaPeopleSource]
+        sources: [ecfrVlosSource, { label: "eCFR: 14 CFR § 107.33 Visual Observer", href: "https://www.ecfr.gov/current/title-14/part-107/section-107.33" }]
       },
       {
         id: "m7-8",
@@ -1978,8 +2018,8 @@ const moduleBlueprints = [
           {
             type: "bullets",
             items: [
-              "Anti-collision lighting must be visible for at least 3 statute miles and have a flash rate adequate to avoid a collision.",
-              "You must have completed an updated knowledge test or recurrent training that includes night operation content.",
+              NIGHT_TRAINING_REQUIREMENT,
+              NIGHT_LIGHTING_SUMMARY,
               "VLOS is harder at night — position lights tell you where the drone is but not its attitude or direction.",
               "Depth perception is degraded in darkness. Obstacles are harder to judge.",
               "Night vision recovery from bright lights takes 5-30 minutes — avoid looking at bright screens or lights."
@@ -1991,7 +2031,7 @@ const moduleBlueprints = [
             text: "Everything is harder at night: spotting traffic, judging distance, finding a landing zone in an emergency. Plan conservatively."
           }
         ],
-        sources: [faaCommercialSource, faaPeopleSource]
+        sources: [ecfrNightOpsSource]
       },
       {
         id: "m7-10",
@@ -2097,7 +2137,7 @@ const moduleBlueprints = [
             headers: ["PAVE element", "Questions to ask"],
             rows: [
               ["Pilot", "Am I fit to fly? IMSAFE check. Recent experience? Currency?"],
-              ["Aircraft", "Is the aircraft airworthy? Inspections current? Battery healthy? Firmware current?"],
+              ["Aircraft", "Is the aircraft in a condition for safe operation? Check inspections, battery health, and configuration."],
               ["enVironment", "Weather, airspace, terrain, obstacles, people, NOTAMs, TFRs, time of day?"],
               ["External pressures", "Am I rushing? Client pressure? Social media pressure? 'Get-there-itis'?"]
             ]
@@ -2434,8 +2474,8 @@ const moduleBlueprints = [
             type: "bullets",
             items: [
               "Symptoms: lightheadedness, tingling in fingers and lips, muscle spasms, feeling of suffocation.",
-              "The irony: you feel like you need more air, but you are actually over-breathing.",
-              "Treatment: slow your breathing deliberately. Breathe into a paper bag if available.",
+              "Rapid breathing, tingling, and lightheadedness do not by themselves establish the cause.",
+              "Stop the operation safely if symptoms interfere with flying. Rapid breathing can have causes other than anxiety. Seek medical help if symptoms are severe, persist, or the cause is unclear.",
               "Hyperventilation can lead to panic, which leads to poor decisions — the chain breaks at the first link."
             ]
           },
@@ -2445,7 +2485,7 @@ const moduleBlueprints = [
             text: "If you feel anxious before a flight, do not launch. Run through IMSAFE. Address the stress, then reassess."
           }
         ],
-        sources: [faaCommercialSource]
+        sources: [{ label: "ANZCOR: First Aid Management of Rapid Breathing", href: "https://www.anzcor.org/home/first-aid/guideline-9-2-8-first-aid-management-of-rapid-breathing-including-panic-attack" }]
       },
       {
         id: "m9-6",
@@ -2542,7 +2582,7 @@ const moduleBlueprints = [
         blocks: [
           {
             type: "paragraph",
-            text: "Part 107 requires the remote pilot in command to ensure the small UAS is in a condition for safe operation before every flight. This is a legal duty — not a suggestion. If the aircraft is not airworthy, it cannot legally fly."
+            text: "Part 107 requires the remote pilot in command to ensure the small UAS is in a condition for safe operation before every flight. Do not operate if the small UAS is not in a condition for safe operation. If it becomes unsafe during flight, discontinue the operation."
           },
           {
             type: "bullets",
@@ -2559,7 +2599,7 @@ const moduleBlueprints = [
             text: "The remote PIC bears ultimate responsibility. You cannot delegate the determination that the aircraft is safe — you make the call."
           }
         ],
-        sources: [faaCommercialSource]
+        sources: [{ label: "eCFR: 14 CFR § 107.15 Condition for Safe Operation", href: "https://www.ecfr.gov/current/title-14/part-107/section-107.15" }]
       },
       {
         id: "m10-2",
@@ -2607,7 +2647,7 @@ const moduleBlueprints = [
               "Charge level: Fully charged for the planned flight? Verify, do not assume.",
               "Cell balance: Check individual cell voltages if your charger displays them. Large imbalance = battery is failing.",
               "Age and cycles: Batteries degrade with use. A battery with 200+ cycles may have significantly reduced capacity.",
-              "Temperature: Battery should be at ambient temperature — not hot from a previous flight, not frozen from a cold car."
+              "Temperature: Follow the aircraft and battery manufacturer’s limits before flight or charging."
             ]
           },
           {
@@ -2653,7 +2693,7 @@ const moduleBlueprints = [
         blocks: [
           {
             type: "paragraph",
-            text: "Part 107 does not require formal maintenance logbooks, but documentation is your strongest defense if something goes wrong. Professional operators keep records."
+            text: "Ordinary Part 107 operations have no general maintenance logbook mandate. Category 4 operations over people have specific maintenance and recordkeeping requirements under § 107.140."
           },
           {
             type: "bullets",
@@ -2668,10 +2708,10 @@ const moduleBlueprints = [
           {
             type: "callout",
             title: "CYA",
-            text: "If an incident occurs and you have no records, the FAA assumes you did no maintenance. Paperwork is not busywork — it is professional armor."
+            text: "Document maintenance to show what was done, when it was done, and who did it. For Category 4, follow the rule’s specific requirements."
           }
         ],
-        sources: [faaCommercialSource]
+        sources: [{ label: "eCFR: 14 CFR § 107.140 Category 4 Operations", href: "https://www.ecfr.gov/current/title-14/part-107/section-107.140" }]
       },
       {
         id: "m10-6",
@@ -2890,7 +2930,7 @@ const moduleBlueprints = [
             rows: [
               ["Unit confusion", "Switching SM to NM, AGL to MSL, knots to mph", "Circle the units in the question. Answer in those units."],
               ["'NOT' questions", "\"Which of the following is NOT required?\"", "Read the NOT. Flip the question mentally before answering."],
-              ["Nearly correct distractor", "Answer B sounds right but swaps one number", "Read all four choices before picking. The difference is often one word."],
+              ["Nearly correct distractor", "Answer B sounds right but swaps one number", "Read every choice before picking. The difference is often one word."],
               ["Weather code trick", "METAR report with multiple cloud layers", "BKN/OVC = ceiling. SCT/FEW = not a ceiling. Count the oktas."],
               ["Airspace boundary", "\"Can you fly here?\" with sectional excerpt", "Trace the boundary line. Read the shelf label. Apply authorization rules."]
             ]
@@ -2918,7 +2958,7 @@ const moduleBlueprints = [
             rows: [
               ["High Regs, low Airspace", "You know the rules but cannot read charts", "Spend extra time in Modules 3 and 4"],
               ["High Airspace, low Weather", "You read charts well but misread METARs", "Revisit Module 6 — practice decoding METARs daily"],
-              ["All scores borderline (65-75%)", "You know a little about everything but not enough", "Re-study the highest-weight topics first (Regs, Airspace)"],
+              ["All scores borderline (65-75%)", "You know a little about everything but not enough", "Start with Operations, the largest topic range, then use your results to prioritize other gaps"],
               ["One topic dramatically below others", "You have a blind spot", "Run the flashcards for that module, then re-quiz"]
             ]
           },
@@ -2928,7 +2968,7 @@ const moduleBlueprints = [
             text: "Each exam attempt is a diagnostic. The goal is not '85% once.' The goal is '85% or higher, consistently, across multiple attempts with fresh questions.'"
           }
         ],
-        sources: [faaPilotSource]
+        sources: [FAA_UAS_ACS_SOURCE]
       },
       {
         id: "m11-7",
@@ -3116,7 +3156,7 @@ const moduleBlueprints = [
               ["ISO", "Sensor sensitivity — higher = more noise", "Keep as low as possible. 100-400 in daylight."],
               ["White balance", "Color temperature — match the light source", "Set manually. Auto WB shifts mid-shot and looks amateur."],
               ["Resolution & frame rate", "4K/30fps = standard. 60fps for slow motion.", "Higher frame rates need more light. Plan accordingly."],
-              ["Photo interval", "For mapping: 2-second intervals at 30-40% overlap", "Check image sharpness mid-mission. Blurry photos ruin orthomosaics."]
+              ["Photo interval", "Match capture timing to the planned mapping overlap", "Use the mapping software’s overlap guidance for the site and verify image coverage and sharpness."]
             ]
           },
           {
@@ -3253,14 +3293,21 @@ const moduleBlueprints = [
             headers: ["Credential", "What it adds"],
             rows: [
               ["FAA Part 61 (manned pilot)", "Deeper aviation knowledge and credibility"],
-              ["FCC amateur radio license", "Legal operation on amateur-radio frequencies when applicable"],
               ["Project management certification", "Project planning and delivery credibility"],
               ["Thermography certification", "Infrared inspection skills for solar, roofing, and electrical work"],
               ["FAA Part 107 recurrent", "Keeps aeronautical knowledge current"]
             ]
+          },
+          {
+            type: "callout",
+            title: "Amateur radio is not a commercial credential",
+            text: "An amateur radio license does not authorize communications for compensation or in which the operator has a financial interest. Part 97 lists limited exceptions."
           }
         ],
-        sources: [faaCommercialSource]
+        sources: [faaCommercialSource, {
+          label: "eCFR: 47 CFR § 97.113 Prohibited Transmissions",
+          href: "https://www.ecfr.gov/current/title-47/part-97/section-97.113"
+        }]
       },
       {
         id: "m13-4",

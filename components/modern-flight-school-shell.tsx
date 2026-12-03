@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LogOut, Menu, PlaneTakeoff, UserRound, X } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
+import { SiteFooter } from "@/components/site-footer";
 import styles from "./modern-flight-school.module.css";
 
 const links = [
@@ -106,6 +107,7 @@ export function ModernFlightSchoolShell({ children }: { children: React.ReactNod
         <p className={styles.navAuthStatus} aria-live="polite">{authError}</p>
       </header>
       <main className={pathname === "/" ? undefined : styles.flightContent}>{children}</main>
+      <SiteFooter />
     </div>
   );
 }

@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Shuffle, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { addActivity, saveFlashcardProgress, useProgress } from "@/lib/progress-storage";
+import { addActivity, reviewFlashcard, useProgress } from "@/lib/progress-storage";
+import { getFlashcardTotals } from "@/lib/progress-selectors";
 import { flashcardActivityHref } from "@/lib/learning-routes";
 import type { Flashcard } from "@/lib/types";
 import styles from "./modern-flight-school.module.css";
@@ -15,23 +16,20 @@ function shuffled<T>(items: T[]) {
 }
 
 export function FlashcardDeck({
-  moduleId,
   title,
   cards,
   activityHref
 }: {
-  moduleId: string;
   title: string;
   cards: Flashcard[];
   activityHref?: string;
 }) {
   const progress = useProgress();
-  const saved = progress.flashcards[moduleId] ?? { known: [], unknown: [] };
   const [deck, setDeck] = useState(cards);
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const card = deck[index];
-  const reviewed = useMemo(() => new Set([...saved.known, ...saved.unknown]).size, [saved.known, saved.unknown]);
+  const { reviewed } = getFlashcardTotals(progress, cards);
 
   useEffect(() => {
     setDeck(cards);
@@ -51,15 +49,11 @@ export function FlashcardDeck({
     );
   }
 
-  function mark(cardId: string, known: boolean) {
-    const next = {
-      known: known ? [...saved.known.filter((id) => id !== cardId), cardId] : saved.known.filter((id) => id !== cardId),
-      unknown: known ? saved.unknown.filter((id) => id !== cardId) : [...saved.unknown.filter((id) => id !== cardId), cardId]
-    };
-    saveFlashcardProgress(moduleId, next);
+  function mark(known: boolean) {
+    reviewFlashcard(card, known);
     addActivity({
       label: `Reviewed flashcard: ${card.front}`,
-      href: flashcardActivityHref(moduleId, activityHref)
+      href: flashcardActivityHref(card.moduleId, activityHref)
     });
     setFlipped(false);
     setIndex((current) => (current + 1) % deck.length);
@@ -100,11 +94,11 @@ export function FlashcardDeck({
         <p className="text-sm text-slate-400">Tap card to flip</p>
       </button>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Button variant="outline" className="border-red-300/35 text-red-100 hover:bg-red-300/10" onClick={() => mark(card.id, false)}>
+        <Button variant="outline" className="border-red-300/35 text-red-100 hover:bg-red-300/10" onClick={() => mark(false)}>
           <X className="h-4 w-4" />
           Need review
         </Button>
-        <Button onClick={() => mark(card.id, true)}>
+        <Button onClick={() => mark(true)}>
           <Check className="h-4 w-4" />
           Know it
         </Button>

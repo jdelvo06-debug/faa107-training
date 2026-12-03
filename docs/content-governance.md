@@ -43,7 +43,7 @@ Each registry record assigns two roles:
 
 | Stable record ID | Topic | Last reviewed | Routine review | Event-driven trigger |
 |---|---|---:|---|---|
-| `part-107-operating-limitations` | Part 107 operating limits and small-UAS weight | 2026-07-14 | Quarterly and before curriculum release | Amendment to 14 CFR §§ 1.1, 107.9, 107.37, or 107.51, or new FAA limitation guidance |
+| `part-107-operating-limitations` | Part 107 operating limits, safety event reporting, and small-UAS weight | 2026-12-02 | Quarterly and before curriculum release | Amendment to 14 CFR §§ 1.1, 107.9, 107.37, or 107.51, or new FAA limitation guidance |
 | `part-107-registration` | Part 107 registration | 2026-07-14 | Quarterly and before curriculum release | Registration rule, DroneZone fee, term, eligibility, or category change |
 | `part-107-alcohol-drug-restrictions` | Alcohol and drug restrictions | 2026-07-14 | Quarterly and before curriculum release | Amendment to 14 CFR §§ 107.27 or 91.17 |
 | `part-107-recency-certificate-terminology` | Certificate status and aeronautical knowledge recency | 2026-07-14 | Quarterly and before curriculum release | § 107.65, FAA course-code, eligibility-path, or certificate-status change |

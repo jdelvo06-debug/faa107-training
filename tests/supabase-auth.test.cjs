@@ -74,6 +74,7 @@ function renderDashboard({ user, loading, resetProgress }) {
     if (specifier === "@/components/auth-provider") {
       return { useAuth: () => ({ user, loading, resetProgress }) };
     }
+    if (specifier === "@/lib/site-policy") return { ACCOUNT_DELETION_URL: "mailto:support@opensentry.org?subject=FAA%20107%20account%20deletion%20request" };
     if (specifier === "@/lib/course-metadata") {
       return { courseModuleMetadata: [] };
     }
@@ -228,6 +229,8 @@ function mountAuthProvider() {
     if (specifier === "@/lib/progress-sync") return { createProgressSyncCoordinator: () => coordinator };
     if (specifier === "@/lib/progress-storage") {
       return {
+        clearResetExamDraft() {},
+        getProgressOwner() { return authChanges.at(-1) ?? null; },
         resetProgress() { localResetCalls += 1; },
         setProgressOwner() {},
         subscribeProgressWrites: () => () => {},
@@ -314,7 +317,7 @@ function loadCallbackRoute(exchangeResult = { error: null }) {
       return {
         NextResponse: {
           redirect(url) {
-            return Response.redirect(String(url), 307);
+            return new Response(null, { status: 307, headers: { location: String(url) } });
           },
         },
       };
@@ -326,6 +329,7 @@ function loadCallbackRoute(exchangeResult = { error: null }) {
             auth: {
               async exchangeCodeForSession(code) {
                 exchangeCalls.push(code);
+                if (exchangeResult instanceof Error) throw exchangeResult;
                 return exchangeResult;
               },
             },
@@ -355,6 +359,7 @@ async function runCallback({
   return {
     exchangeCalls: route.exchangeCalls,
     location: response.headers.get("location"),
+    cacheControl: response.headers.get("cache-control"),
     status: response.status,
   };
 }
@@ -406,7 +411,7 @@ test("auth callback keeps successful redirects on each approved origin", async (
 });
 
 test("auth callback rejects absolute and protocol-relative next targets", async () => {
-  for (const next of ["https://attacker.example/steal", "//attacker.example/steal"]) {
+  for (const next of ["https://attacker.example/steal", "//attacker.example/steal", "/\\attacker.example", "/\n/attacker.example", "/\t/attacker.example", "http://[", "javascript:alert(1)"]) {
     const result = await runCallback({
       origin: "https://faa107-training.vercel.app",
       next,
@@ -521,8 +526,8 @@ test("authenticated progress sync status is compact, polite, and uses exact trut
 test("dashboard reset distinguishes account-wide RPC reset from browser-only anonymous reset", async () => {
   const dashboard = read("components/dashboard-summary.tsx");
 
-  assert.match(dashboard, /Reset progress\? This removes saved progress from this account across devices\. This cannot be undone\./);
-  assert.match(dashboard, /Reset progress\? This removes saved progress from this browser only\. This cannot be undone\./);
+  assert.match(dashboard, /Reset progress\? This removes saved progress from this account across devices and clears your unfinished exam\. This cannot be undone\./);
+  assert.match(dashboard, /Reset progress\? This removes saved progress and your unfinished exam from this browser only\. This cannot be undone\./);
   assert.match(dashboard, /await resetProgress\(\)/);
   assert.match(dashboard, /disabled=\{loading \|\| resetting\}/);
   assert.match(dashboard, /Checking account…/);
@@ -538,7 +543,7 @@ test("dashboard reset distinguishes account-wide RPC reset from browser-only ano
   });
   await signedIn.findResetButton().props.onClick();
   assert.deepEqual(signedIn.confirmations, [
-    "Reset progress? This removes saved progress from this account across devices. This cannot be undone.",
+    "Reset progress? This removes saved progress from this account across devices and clears your unfinished exam. This cannot be undone.",
   ]);
   assert.equal(signedInResets, 1);
   signedIn.restore();
@@ -551,7 +556,7 @@ test("dashboard reset distinguishes account-wide RPC reset from browser-only ano
   });
   await anonymous.findResetButton().props.onClick();
   assert.deepEqual(anonymous.confirmations, [
-    "Reset progress? This removes saved progress from this browser only. This cannot be undone.",
+    "Reset progress? This removes saved progress and your unfinished exam from this browser only. This cannot be undone.",
   ]);
   assert.equal(anonymousResets, 1);
   anonymous.restore();
@@ -672,4 +677,24 @@ test("logged-out dashboard sync prompt is non-blocking and leaves progress stora
   assert.match(dashboard, /href="\/login"/);
   assert.match(dashboard, /useProgress\(\)/);
   assert.match(progressStorage, /localStorage/);
+});
+
+ test("recovery callback returns to reset and never caches success or failure", async () => {
+  const result = await runCallback({ next: "/auth/reset-password" });
+  assert.equal(result.location, "https://faa107training.org/auth/reset-password");
+  assert.equal(result.cacheControl, "private, no-store");
+  for (const options of [{ code: null }, { exchangeResult: new Error("network or missing PKCE verifier") }]) {
+    const failed = await runCallback(options);
+    assert.equal(failed.location, "https://faa107training.org/auth/auth-code-error");
+    assert.equal(failed.cacheControl, "private, no-store");
+  }
+});
+
+test("account deletion contact is visible only for a resolved signed-in account", () => {
+  for (const [user, loading, visible] of [[null, false, false], [{ id: "user-a" }, true, false], [{ id: "user-a" }, false, true]]) {
+    const dashboard = renderDashboard({ user, loading, resetProgress: async () => {} });
+    try {
+      assert.equal(dashboard.textContent(dashboard.render()).includes("Request account deletion"), visible);
+    } finally { dashboard.restore(); }
+  }
 });

@@ -54,11 +54,11 @@ test("PWA manifest exposes the required standalone identity and raster icons", (
   }
 });
 
-test("robots allows all routes and advertises the canonical sitemap", () => {
+test("robots excludes authentication and prototypes and advertises the canonical sitemap", () => {
   const { default: robots } = loadTypeScriptModule("app/robots.ts");
 
   assert.deepEqual(robots(), {
-    rules: { userAgent: "*", allow: "/" },
+    rules: { userAgent: "*", allow: "/", disallow: ["/design-lab", "/auth", "/login", "/signup"] },
     sitemap: "https://faa107training.org/sitemap.xml",
   });
 });
@@ -68,13 +68,13 @@ test("sitemap contains every required canonical route with route-specific policy
   const entries = sitemap();
   const expectedPaths = [
     "/", "/modules", "/flashcards", "/exam", "/cram-sheet", "/study-plan",
-    "/dashboard", "/resources", "/about", "/exam/results",
+    "/dashboard", "/resources", "/about", "/privacy", "/terms", "/exam/results",
     ...Array.from({ length: 13 }, (_, index) => `/modules/${index + 1}`),
     ...Array.from({ length: 13 }, (_, index) => `/modules/${index + 1}/quiz`),
     ...Array.from({ length: 13 }, (_, index) => `/modules/${index + 1}/flashcards`),
   ];
 
-  assert.equal(entries.length, 49);
+  assert.equal(entries.length, 51);
   assert.deepEqual(entries.map(({ url }) => new URL(url).pathname), expectedPaths);
   assert.equal(entries.every(({ url }) => url.startsWith("https://faa107training.org/")), true);
   assert.equal(entries.every(({ lastModified }) => lastModified instanceof Date), true);

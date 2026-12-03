@@ -54,12 +54,12 @@
 ### Key Part 107 Operating Rules (from 14 CFR)
 - **Max altitude:** 400 ft AGL; the structure allowance requires remaining within a 400-ft radius and no more than 400 ft above the structure's immediate uppermost limit
 - **Max speed:** 100 mph (87 knots)
-- **VLOS:** Must maintain visual line of sight
+- **VLOS:** The remote PIC, person at the controls, and any visual observer must all be able to see the aircraft throughout flight with unaided vision except for corrective lenses. The remote PIC and person at the controls, or the visual observer, must exercise that ability (14 CFR § 107.31).
 - **Right of way:** Yield to all aircraft, airborne vehicles, and launch and reentry vehicles
 - **Weather minima:** At least 3 statute miles visibility from the control station; at least 500 feet below and 2,000 feet horizontally from clouds (14 CFR § 107.51)
-- **Night ops:** Anti-collision lights required, visible 3 SM
+- **Night ops:** The remote PIC must meet the night knowledge requirement. Anti-collision lights must be visible for at least 3 statute miles and flash at a rate sufficient to avoid a collision at night and during civil twilight. The remote PIC may reduce intensity for safety but may not turn them off (14 CFR § 107.29).
 - **Alcohol/drugs:** Under §§ 107.27 and 91.17: no alcohol within 8 hours; no operation while under the influence; no safety-impairing drug use; and no alcohol concentration of 0.04 or greater in blood or breath
-- **Safety event reporting:** Within 10 days after a qualifying serious injury or loss of consciousness, or damage to property other than the small unmanned aircraft when repair cost or fair-market value exceeds $500
+- **Safety event reporting:** Within 10 calendar days after serious injury, any loss of consciousness, or qualifying damage to property other than the small unmanned aircraft. Property damage is exempt when repair costs (materials and labor) are $500 or less, or when the fair market value is $500 or less in the event of total loss.
 - **Registration:** All drones operated under Part 107 must be registered; the 0.55-pound exception applies only to limited recreational operations
 - **Airspace:** FAA authorization is required before Part 107 operations in Class B, C, or D airspace, or within the lateral boundaries of the Class E surface area designated for an airport (Class E2). A dashed magenta boundary can also depict a Class E extension area, so the symbol alone does not establish an authorization requirement; verify the applicable airspace and UAS Facility Map.
 - **Remote ID:** Required for most operations

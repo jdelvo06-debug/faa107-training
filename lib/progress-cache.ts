@@ -2,6 +2,7 @@ import {
   canonicalEmptyProgress,
   canonicalProgressJson,
   normalizeProgress,
+  recoverLegacyFlashcardReviews,
 } from "@/lib/progress-merge";
 import type {
   AnonymousImportClaim,
@@ -47,6 +48,17 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return prototype === Object.prototype || prototype === null;
 }
 
+export function readGuestExamResetId(value: unknown): string | null {
+  if (!isPlainObject(value) || typeof value.guestExamResetId !== "string") return null;
+  return UUID_PATTERN.test(value.guestExamResetId) ? value.guestExamResetId : null;
+}
+
+function recoverStoredFlashcards(value: unknown, now: Date) {
+  if (!isPlainObject(value)) return null;
+  const flashcards = recoverLegacyFlashcardReviews(value.flashcards, now);
+  return flashcards ? { ...value, flashcards } : null;
+}
+
 function assertOwnerUserId(userId: string): void {
   if (!UUID_PATTERN.test(userId)) throw new Error("Owner user ID must be a valid lowercase UUID");
 }
@@ -73,7 +85,7 @@ export function createNeverSyncedEnvelope(
   progress: ProgressState,
   now = new Date(),
 ): AuthenticatedProgressCacheEnvelope {
-  const normalized = normalizeProgress(progress, now);
+  const normalized = normalizeProgress(recoverStoredFlashcards(progress, now) ?? progress, now);
   if (normalized.status !== "ok") throw new Error("Cannot cache invalid progress");
   return {
     envelopeVersion: 1,
@@ -97,7 +109,8 @@ function parseEnvelope(raw: string, now: Date): AuthenticatedCacheReadResult {
     return { status: "unsupported", raw, version: value.envelopeVersion };
   }
   if (value.envelopeVersion !== 1) return { status: "invalid", raw };
-  const progress = normalizeProgress(value.progress, now);
+  const recovered = recoverStoredFlashcards(value.progress, now);
+  const progress = normalizeProgress(recovered ?? value.progress, now);
   if (progress.status === "unsupported") return { status: "unsupported", raw, version: progress.version };
   if (progress.status !== "ok") return { status: "invalid", raw };
 
@@ -326,7 +339,7 @@ export async function claimAnonymousProgress(
       } catch {
         return { status: "unavailable" } as const;
       }
-      const normalized = normalizeProgress(anonymousValue, now);
+      const normalized = normalizeProgress(recoverStoredFlashcards(anonymousValue, now) ?? anonymousValue, now);
       if (normalized.status !== "ok") return { status: "unavailable" } as const;
       if (canonicalProgressJson(normalized.progress, now) === canonicalProgressJson(canonicalEmptyProgress, now)) {
         return { status: "empty" } as const;
@@ -385,10 +398,13 @@ export async function completeAnonymousImport(
       if (claim.state === "complete") return { status: "complete", anonymousCleared: false } as const;
 
       let anonymousMatches = false;
+      let guestExamResetId: string | null = null;
       const anonymousRaw = storage.getItem(anonymousProgressKey);
       if (anonymousRaw) {
         try {
-          const normalized = normalizeProgress(JSON.parse(anonymousRaw), now);
+          const anonymousValue: unknown = JSON.parse(anonymousRaw);
+          guestExamResetId = readGuestExamResetId(anonymousValue);
+          const normalized = normalizeProgress(recoverStoredFlashcards(anonymousValue, now) ?? anonymousValue, now);
           anonymousMatches = normalized.status === "ok"
             && await hashProgressSnapshot(normalized.progress, now) === snapshotHash;
         } catch {
@@ -402,7 +418,11 @@ export async function completeAnonymousImport(
       }
       if (anonymousMatches) {
         try {
-          storage.setItem(anonymousProgressKey, canonicalProgressJson(canonicalEmptyProgress, now));
+          // The snapshot hash is async. A guest review can land while it is computed.
+          if (storage.getItem(anonymousProgressKey) !== anonymousRaw) return { status: "complete", anonymousCleared: false };
+          storage.setItem(anonymousProgressKey, guestExamResetId
+            ? JSON.stringify({ ...canonicalEmptyProgress, guestExamResetId })
+            : canonicalProgressJson(canonicalEmptyProgress, now));
           return { status: "complete", anonymousCleared: true } as const;
         } catch {
           return { status: "complete", anonymousCleared: false } as const;

@@ -111,7 +111,11 @@ test("public course and research content contains no owner-specific career data"
   ];
 
   for (const file of learnerFiles) {
-    const content = read(file);
+    // Jeremy explicitly approved this public operator identity for legal/support disclosures.
+    // Keep all career-data protections, including any other use of his name, intact.
+    const content = file === "lib/site-policy.ts"
+      ? read(file).replace('export const SITE_OPERATOR = "Jeremy Delvaux";', "")
+      : read(file);
     for (const pattern of personalDataPatterns) {
       assert.doesNotMatch(content, pattern, `${file} matched ${pattern}`);
     }

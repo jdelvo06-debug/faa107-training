@@ -27,7 +27,7 @@ export default async function ModuleFlashcardsPage({ params }: { params: Promise
           <Link href={`/modules/${courseModule.id}`}>Back to slides</Link>
         </Button>
       </div>
-      <FlashcardDeck moduleId={courseModule.id} title={courseModule.title} cards={getFlashcardsForModule(courseModule.id)} />
+      <FlashcardDeck title={courseModule.title} cards={getFlashcardsForModule(courseModule.id)} />
     </div>
   );
 }

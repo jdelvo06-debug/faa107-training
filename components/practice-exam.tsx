@@ -11,6 +11,7 @@ import {
   Timer,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -22,8 +23,13 @@ import {
 } from "@/lib/assessment-engine";
 import {
   completeExamAttempt,
+  createExamDraft,
+  getActiveExamDraftId,
   getActiveExamSession,
+  isExamDraftScopeCurrent,
   saveActiveExamSession,
+  subscribeExamDraft,
+  type ExamDraftIdentity,
 } from "@/lib/progress-storage";
 import {
   createActiveExamSession,
@@ -60,8 +66,25 @@ function createSeed() {
 }
 
 export function PracticeExam({ questions }: { questions: QuizQuestion[] }) {
+  const { user, loading } = useAuth();
+  if (loading) return <LoadingAssessment />;
+  const ownerId = user?.id ?? null;
+  return <OwnerPracticeExam key={ownerId ?? "guest"} ownerId={ownerId} questions={questions} />;
+}
+
+function LoadingAssessment() {
+  return (
+    <Card className={styles.examCard}>
+      <CardContent className="p-6 text-slate-300">Loading assessment options…</CardContent>
+    </Card>
+  );
+}
+
+function OwnerPracticeExam({ ownerId, questions }: { ownerId: string | null; questions: QuizQuestion[] }) {
   const router = useRouter();
   const [ready, setReady] = useState(false);
+  const [draft, setDraft] = useState<ExamDraftIdentity | null>(null);
+  const [memoryOnly, setMemoryOnly] = useState(false);
   const [variant, setVariant] = useState<ExamVariant | null>(null);
   const [seed, setSeed] = useState(0);
   const [pool, setPool] = useState<PresentationQuestion[]>([]);
@@ -85,7 +108,7 @@ export function PracticeExam({ questions }: { questions: QuizQuestion[] }) {
   submissionController.update({ variant: variant ?? undefined, pool, answers, flags });
 
   useEffect(() => {
-    const restored = getActiveExamSession(questions);
+    const restored = getActiveExamSession(questions, ownerId);
     if (restored) {
       const restoredPool = restored.pool.map((item) =>
         "sourceQuestionId" in item
@@ -100,13 +123,35 @@ export function PracticeExam({ questions }: { questions: QuizQuestion[] }) {
       setIndex(restored.currentIndex);
       setSecondsLeft(restored.secondsLeft);
       setDeadlineAt(restored.deadlineAt);
+      setDraft(restored.draft);
       setStarted(true);
     }
     setReady(true);
-  }, [questions]);
+  }, [ownerId, questions]);
+
+  const discardDraft = useCallback(() => {
+    setDraft(null);
+    setStarted(false);
+  }, []);
 
   useEffect(() => {
-    if (!ready || !started || !variant || pool.length === 0) {
+    if (!draft) return;
+    const checkDraft = () => {
+      if (!isExamDraftScopeCurrent(draft)) {
+        discardDraft();
+        return;
+      }
+      if (memoryOnly) return;
+      const savedId = getActiveExamDraftId(ownerId);
+      if (savedId !== undefined && savedId !== draft.id) discardDraft();
+    };
+    const unsubscribe = subscribeExamDraft(checkDraft);
+    checkDraft();
+    return unsubscribe;
+  }, [discardDraft, draft, memoryOnly, ownerId]);
+
+  useEffect(() => {
+    if (!ready || !started || !draft || memoryOnly || !variant || pool.length === 0) {
       return;
     }
     if (deadlineAt !== null && deadlineAt <= Date.now()) {
@@ -131,17 +176,23 @@ export function PracticeExam({ questions }: { questions: QuizQuestion[] }) {
           currentIndex: index,
           deadlineAt,
         });
-    const saved = saveActiveExamSession(session);
-    setPersistenceWarning(!saved);
-  }, [answers, deadlineAt, flags, index, pool, ready, secondsLeft, seed, started, variant]);
+    const result = saveActiveExamSession(session, draft);
+    if (result === "stale") discardDraft();
+    else setPersistenceWarning(result === "unavailable");
+  }, [answers, deadlineAt, discardDraft, draft, flags, index, memoryOnly, pool, ready, secondsLeft, seed, started, variant]);
 
   const submitExam = useCallback(() => {
+    if (!draft) return;
     const attempt = submissionController.submit();
     if (!attempt) {
       return;
     }
 
-    const completion = completeExamAttempt(attempt);
+    const completion = completeExamAttempt(attempt, draft, memoryOnly);
+    if (!completion) {
+      discardDraft();
+      return;
+    }
     const outcome = createExamCompletionOutcome(attempt, completion.persisted);
     if (outcome.route) {
       router.push(outcome.route);
@@ -150,7 +201,7 @@ export function PracticeExam({ questions }: { questions: QuizQuestion[] }) {
 
     setCompletionFallback(outcome.fallback);
     setStarted(false);
-  }, [router, submissionController]);
+  }, [discardDraft, draft, memoryOnly, router, submissionController]);
 
   useEffect(() => {
     if (!started || deadlineAt === null) {
@@ -183,8 +234,21 @@ export function PracticeExam({ questions }: { questions: QuizQuestion[] }) {
       nextVariant === "faa_timed"
         ? Date.now() + FAA_EXAM_SECONDS * 1_000
         : null;
+    const nextDraft = createExamDraft(ownerId);
+    const result = saveActiveExamSession(createActiveExamSession({
+      variant: nextVariant,
+      seed: nextSeed,
+      questions: nextPool,
+      answers: {},
+      flags: [],
+      currentIndex: 0,
+      deadlineAt: nextDeadline,
+    }), nextDraft, true);
+    if (result === "stale") return;
 
     submissionController.release();
+    setDraft(nextDraft);
+    setMemoryOnly(result === "unavailable");
     setVariant(nextVariant);
     setSeed(nextSeed);
     setPool(nextPool);
@@ -197,18 +261,7 @@ export function PracticeExam({ questions }: { questions: QuizQuestion[] }) {
     setConfirmUnanswered(false);
     setCompletionFallback(null);
     setStarted(true);
-    const saved = saveActiveExamSession(
-      createActiveExamSession({
-        variant: nextVariant,
-        seed: nextSeed,
-        questions: nextPool,
-        answers: {},
-        flags: [],
-        currentIndex: 0,
-        deadlineAt: nextDeadline,
-      }),
-    );
-    setPersistenceWarning(!saved);
+    setPersistenceWarning(result === "unavailable");
   }
 
   function selectAnswer(questionId: string, choiceIndex: number) {
@@ -246,11 +299,7 @@ export function PracticeExam({ questions }: { questions: QuizQuestion[] }) {
   }
 
   if (!ready) {
-    return (
-      <Card className={styles.examCard}>
-        <CardContent className="p-6 text-slate-300">Loading assessment options…</CardContent>
-      </Card>
-    );
+    return <LoadingAssessment />;
   }
 
   if (completionFallback) {

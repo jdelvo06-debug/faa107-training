@@ -13,6 +13,8 @@ const staticRoutes = [
   "/dashboard",
   "/resources",
   "/about",
+  "/privacy",
+  "/terms",
   "/exam/results",
 ];
 
@@ -32,7 +34,7 @@ function priorityFor(route: string) {
 export default function sitemap(): MetadataRoute.Sitemap {
   return [...staticRoutes, ...moduleRoutes, ...quizRoutes, ...flashcardRoutes].map((route) => ({
     url: `${siteUrl}${route}`,
-    lastModified,
+    lastModified: ["/about", "/privacy", "/terms"].includes(route) ? new Date("2026-10-18T00:00:00.000Z") : lastModified,
     changeFrequency: weeklyRoutes.has(route) ? "weekly" : "monthly",
     priority: priorityFor(route),
   }));

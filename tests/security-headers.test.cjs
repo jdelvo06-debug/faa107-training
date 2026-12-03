@@ -70,24 +70,24 @@ function parseDirectives(policy) {
     });
 }
 
-test("Next config applies the report-only security-header baseline to every route class", async () => {
+test("Next config applies the enforced security-header baseline to every route class", async () => {
   const nextConfig = await loadNextConfig();
 
   for (const url of representativeUrls) {
     const response = await getConfiguredResponse(nextConfig, url);
 
     for (const [name, value] of Object.entries(baselineHeaders)) {
-      assert.equal(response.headers.get(name), value, `${url} must receive ${name}`);
+      assert.equal(response.headers.get(name), name === "referrer-policy" && /^(\/auth(?:\/|$)|\/login$|\/signup$)/.test(url) ? "no-referrer" : value, `${url} must receive ${name}`);
     }
 
     assert.ok(
-      response.headers.get("content-security-policy-report-only"),
-      `${url} must receive report-only CSP`,
+      response.headers.get("content-security-policy"),
+      `${url} must receive enforced CSP`,
     );
     assert.equal(
-      response.headers.get("content-security-policy"),
+      response.headers.get("content-security-policy-report-only"),
       null,
-      `${url} must not receive enforced CSP`,
+      `${url} must not receive report-only CSP`,
     );
     assert.equal(response.headers.get("report-to"), null, `${url} must not configure Report-To`);
     assert.equal(
@@ -98,12 +98,12 @@ test("Next config applies the report-only security-header baseline to every rout
   }
 });
 
-test("report-only CSP contains only the exact required directives and Supabase origins", async () => {
+test("enforced CSP contains only the exact required directives and Supabase origins", async () => {
   const nextConfig = await loadNextConfig();
   const response = await getConfiguredResponse(nextConfig, "/login");
-  const policy = response.headers.get("content-security-policy-report-only");
+  const policy = response.headers.get("content-security-policy");
 
-  assert.ok(policy, "report-only CSP header is required");
+  assert.ok(policy, "enforced CSP header is required");
 
   const parsedDirectives = parseDirectives(policy);
   const directiveNames = parsedDirectives.map(([name]) => name);
@@ -137,4 +137,14 @@ test("report-only CSP contains only the exact required directives and Supabase o
   assert.equal(directives.has("report-uri"), false, "CSP must not configure report-uri");
   assert.equal(directives.has("report-to"), false, "CSP must not configure report-to");
   assert.equal(policy, expectedCsp, "CSP serialization must remain exact");
+});
+
+ test("authentication routes prohibit caching, indexing, and referrer disclosure", async () => {
+  const config = await loadNextConfig();
+  for (const url of ["/login", "/signup", "/auth/callback?code=secret", "/auth/forgot-password", "/auth/reset-password"]) {
+    const response = await getConfiguredResponse(config, url);
+    assert.equal(response.headers.get("cache-control"), "private, no-store");
+    assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow");
+    assert.equal(response.headers.get("referrer-policy"), "no-referrer");
+  }
 });

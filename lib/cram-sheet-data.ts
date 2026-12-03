@@ -1,5 +1,7 @@
 import {
   GOVERNED_FACTS,
+  NIGHT_LIGHTING_SUMMARY,
+  NIGHT_TRAINING_REQUIREMENT,
   OPERATIONS_OVER_PEOPLE_SUMMARIES,
   SAFETY_EVENT_REPORTING_SUMMARY,
   SMALL_UAS_WEIGHT_SUMMARY,
@@ -54,7 +56,7 @@ export const CRAM_OPERATING_LIMITS = [
   {
     id: "night-ops",
     label: "Night ops",
-    value: "Anti-collision light visible 3 SM",
+    value: `${NIGHT_TRAINING_REQUIREMENT} ${NIGHT_LIGHTING_SUMMARY}`,
   },
   {
     id: "safety-event-report",

@@ -197,6 +197,22 @@
 .authSwitch a, .authContinueLink { color: var(--flight-blue); font-weight: 750; text-decoration: underline; text-underline-offset: 3px; }
 .authContinueLink { min-height: 44px; margin-top: 12px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 13px; }
 
+.siteFooter { padding: 28px max(24px, calc((100% - 1240px) / 2)) calc(28px + env(safe-area-inset-bottom)); border-top: 1px solid var(--flight-line); background: var(--flight-paper); color: var(--flight-muted); font-size: 13px; line-height: 1.6; }
+.siteFooter nav { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.siteFooter nav a { display: inline-flex; align-items: center; min-height: 44px; }
+.siteFooter p { max-width: 880px; margin: 8px 0; }
+.siteFooter a, .legalPage a, .policyLinks a, .accountDeletion a { color: var(--flight-blue); text-decoration: underline; text-underline-offset: 3px; }
+.legalPage { width: min(calc(100% - 32px), 800px); margin: 0 auto; padding: 48px 0 72px; line-height: 1.75; overflow-wrap: anywhere; }
+.legalPage h1 { margin: 0 0 20px; font-size: clamp(36px, 6vw, 52px); line-height: 1.1; letter-spacing: -0.04em; }
+.legalPage h2 { margin: 32px 0 10px; font-size: 24px; line-height: 1.25; }
+.legalPage p { margin: 14px 0; color: var(--flight-muted); }
+.policyLinks { margin: 14px 0 0; color: var(--flight-muted); font-size: 13px; line-height: 1.6; }
+.accountDeletion { margin-top: 16px; color: var(--flight-muted); font-size: 13px; line-height: 1.6; }
+.accountDeletion p { margin: 8px 0; }
+.accountDeletion a { display: inline-flex; align-items: center; min-height: 44px; }
+
+@media print { .siteFooter nav { display: none; } }
+
 .examCard { width: min(calc(100% - 48px), 1160px); margin: 64px auto 100px; border: 1px solid var(--flight-line) !important; border-radius: 22px !important; background: var(--flight-paper) !important; color: var(--flight-teal) !important; box-shadow: 0 22px 70px rgba(21, 69, 62, 0.08) !important; }
 .examCard :global(.text-white), .examCard :global(.text-slate-100), .examCard :global(.text-slate-200), .examCard :global(.text-slate-300) { color: var(--flight-teal) !important; }
 .examCard :global(.text-slate-400), .examCard :global(.text-muted-foreground) { color: var(--flight-muted) !important; }

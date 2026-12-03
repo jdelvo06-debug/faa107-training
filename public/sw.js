@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_VERSION = "v7";
+const CACHE_VERSION = "v8";
 const CACHE_PREFIX = "faa107-pwa-";
 const CACHE_NAMES = {
   shell: `${CACHE_PREFIX}shell-${CACHE_VERSION}`,

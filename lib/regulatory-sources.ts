@@ -47,6 +47,8 @@ export interface RegulatorySourceRecord {
 
 const ECFR_TITLE_14_EDITION =
   "eCFR Title 14 current through 2026-07-10; Title 14 last amended 2026-07-06";
+const REVIEWED_OPERATING_LIMITS_EDITION =
+  "eCFR Title 14 current through 2026-11-30; Title 14 last amended 2026-11-23";
 
 export const OFFICIAL_REGULATORY_SOURCES = {
   smallUasDefinition: {
@@ -54,28 +56,28 @@ export const OFFICIAL_REGULATORY_SOURCES = {
     title: "14 CFR § 1.1 — Small unmanned aircraft definition",
     authority: "eCFR",
     url: "https://www.ecfr.gov/current/title-14/section-1.1",
-    sourceEditionOrEffectiveDate: ECFR_TITLE_14_EDITION,
+    sourceEditionOrEffectiveDate: REVIEWED_OPERATING_LIMITS_EDITION,
   },
   operatingLimitations: {
     id: "ecfr-14-cfr-107-51-operating-limitations",
     title: "14 CFR § 107.51 — Operating limitations for small unmanned aircraft",
     authority: "eCFR",
     url: "https://www.ecfr.gov/current/title-14/part-107/section-107.51",
-    sourceEditionOrEffectiveDate: ECFR_TITLE_14_EDITION,
+    sourceEditionOrEffectiveDate: REVIEWED_OPERATING_LIMITS_EDITION,
   },
   rightOfWay: {
     id: "ecfr-14-cfr-107-37-right-of-way",
     title: "14 CFR § 107.37 — Operation near aircraft; right-of-way rules",
     authority: "eCFR",
     url: "https://www.ecfr.gov/current/title-14/part-107/section-107.37",
-    sourceEditionOrEffectiveDate: ECFR_TITLE_14_EDITION,
+    sourceEditionOrEffectiveDate: REVIEWED_OPERATING_LIMITS_EDITION,
   },
   safetyEventReporting: {
     id: "ecfr-14-cfr-107-9-safety-event-reporting",
     title: "14 CFR § 107.9 — Safety event reporting",
     authority: "eCFR",
     url: "https://www.ecfr.gov/current/title-14/part-107/section-107.9",
-    sourceEditionOrEffectiveDate: ECFR_TITLE_14_EDITION,
+    sourceEditionOrEffectiveDate: "eCFR Title 14 current through 2026-11-30; § 107.9 last amended 2022-12-09",
   },
   registration: {
     id: "faa-drone-registration-requirements",
@@ -303,8 +305,32 @@ export const STANDARD_ALTITUDE_LIMIT_SUMMARY =
 
 export const STANDARD_SPEED_LIMIT_SUMMARY = "100 mph (87 knots)";
 
+const { safetyEventReportDays, propertyDamageThresholdExclusiveDollars } = GOVERNED_FACTS.operatingLimitations;
+
 export const SAFETY_EVENT_REPORTING_SUMMARY =
-  "Report within 10 days after a qualifying serious injury or loss of consciousness, or damage to property other than the small unmanned aircraft when repair cost or fair-market value exceeds $500";
+  `Report within ${safetyEventReportDays} calendar days after serious injury, any loss of consciousness, or qualifying damage to property other than the small unmanned aircraft. Property damage is exempt when repair costs (materials and labor) are $${propertyDamageThresholdExclusiveDollars} or less, or when the fair market value is $${propertyDamageThresholdExclusiveDollars} or less in the event of total loss.`;
+
+// FAA AIM 3-2-4 and 3-5-2. Actual Class C configurations vary by airport.
+export const TYPICAL_CLASS_C_CORE = "5 NM radius, surface to 4,000 ft above airport elevation";
+export const TYPICAL_CLASS_C_SHELF = "10 NM radius, typically 1,200 to 4,000 ft above airport elevation";
+export const MTR_NUMBERING_SUMMARY =
+  "Four digits mean no segment above 1,500 ft AGL. Three digits mean at least one segment above 1,500 ft AGL.";
+
+// FAA Chart Users' Guide, sectional and terminal chart legend.
+export const OPEN_CIRCLE_AIRPORT_SYMBOL =
+  "Public-use airport with a soft-surfaced runway or a hard-surfaced runway shorter than 1,500 ft";
+
+export const VLOS_ABILITY_REQUIREMENT =
+  "The remote PIC, person at the controls, and any visual observer must all be able to see the aircraft throughout flight with unaided vision except for corrective lenses.";
+export const VLOS_WHO_MAINTAINS_IT =
+  "Throughout flight, the remote PIC and person at the controls, or a visual observer, must exercise that ability.";
+
+export const NIGHT_TRAINING_REQUIREMENT =
+  "For night operations, the remote PIC must have completed an applicable initial knowledge test or training under § 107.65 after April 6, 2021.";
+export const NIGHT_LIGHTING_REQUIREMENT =
+  "Lighted anti-collision lighting visible for at least 3 statute miles, with a flash rate sufficient to avoid a collision";
+export const NIGHT_LIGHTING_SUMMARY =
+  `${NIGHT_LIGHTING_REQUIREMENT}. The same lighting rule applies during civil twilight. The remote PIC may reduce the intensity for safety but may not turn the lights off.`;
 
 export const ALCOHOL_DRUG_SUMMARY =
   "No alcohol within 8 hours before flight. No operation while under the influence, while using a drug that affects faculties contrary to safety, or with an alcohol concentration of 0.04 or greater in blood or breath.";
@@ -368,7 +394,7 @@ export const REGULATORY_SOURCE_REGISTRY: readonly RegulatorySourceRecord[] = [
     topic: "part-107-operating-limitations",
     ownerRole: CONTENT_OWNER_ROLE,
     reviewerRole: INDEPENDENT_REVIEWER_ROLE,
-    lastReviewed: LAST_REVIEWED,
+    lastReviewed: "2026-12-02",
     reviewTrigger: {
       cadence: "Quarterly and before each curriculum release",
       events: [

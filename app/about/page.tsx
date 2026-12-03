@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Card, CardContent } from "@/components/ui/card";
 import styles from "@/components/modern-flight-school.module.css";
+import { EDUCATIONAL_DISCLAIMER, SITE_OPERATOR, SUPPORT_EMAIL } from "@/lib/site-policy";
 
 export const metadata: Metadata = {
   title: "About the FAA Part 107 Training Platform",
@@ -27,9 +28,12 @@ export default function AboutPage() {
             pilots need for safe, compliant Part 107 operations.
           </p>
           <p>
-            Built with Next.js, TypeScript, and shadcn/ui. Self-contained — no backend, no signup, no paywall.
-            Progress saves locally in your browser.
+            Free to use, with no account required. Anonymous study progress stays in your browser.
+            Optional accounts use Supabase for authentication and cloud progress sync, with email/password
+            or Google sign-in. Signed-in progress also has a local browser cache; unfinished exams stay on this device.
           </p>
+          <p>{EDUCATIONAL_DISCLAIMER}</p>
+          <p>Operated personally by {SITE_OPERATOR}, primarily for U.S. learners. Contact: <a className="underline" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.</p>
         </CardContent>
       </Card>
     </div>

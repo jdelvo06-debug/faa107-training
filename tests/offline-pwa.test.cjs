@@ -415,6 +415,9 @@ test("auth, account, API, Supabase, OAuth, FAA/eCFR, external, authorized, and n
     requestFor("/signup"),
     requestFor("/auth/callback?code=secret&state=oauth-state"),
     requestFor("/auth/auth-code-error"),
+    requestFor("/auth/forgot-password"),
+    requestFor("/auth/reset-password"),
+    requestFor("/auth/reset-password?code=secret"),
     requestFor("/dashboard"),
     requestFor("/exam/results"),
     requestFor("/api/progress"),
@@ -430,6 +433,8 @@ test("auth, account, API, Supabase, OAuth, FAA/eCFR, external, authorized, and n
     requestFor("/_next/static/chunks/app/login/page.js", { mode: "cors", destination: "script" }),
     requestFor("/_next/static/chunks/app/signup/page.js", { mode: "cors", destination: "script" }),
     requestFor("/_next/static/chunks/app/auth/auth-code-error/page.js", { mode: "cors", destination: "script" }),
+    requestFor("/_next/static/chunks/app/auth/forgot-password/page.js", { mode: "cors", destination: "script" }),
+    requestFor("/_next/static/chunks/app/auth/reset-password/page.js", { mode: "cors", destination: "script" }),
     requestFor("/_next/static/chunks/app/dashboard/page.js", { mode: "cors", destination: "script" }),
     requestFor("/_next/static/chunks/app/exam/results/page.js", { mode: "cors", destination: "script" }),
     requestFor("/_next/static/chunks/app/design-lab/page.js", { mode: "cors", destination: "script" }),
@@ -725,6 +730,6 @@ test("the worker script bypasses HTTP caches while retaining the existing securi
 
   assert.equal(response.headers.get("cache-control"), "no-cache, no-store, must-revalidate");
   assert.match(response.headers.get("content-type") ?? "", /javascript/i);
-  assert.ok(response.headers.get("content-security-policy-report-only"));
-  assert.equal(response.headers.get("content-security-policy"), null);
+  assert.ok(response.headers.get("content-security-policy"));
+  assert.equal(response.headers.get("content-security-policy-report-only"), null);
 });

@@ -3,12 +3,12 @@ const SUPABASE_REALTIME_ORIGIN = "wss://qbeioesktbpvdlgzrgsm.supabase.co";
 
 // The Supabase project ref is public routing metadata, not a credential. Keeping
 // these origins explicit makes a project migration require a deliberate CSP update.
-const contentSecurityPolicyReportOnly = [
+const contentSecurityPolicy = [
   "default-src 'self'",
   "base-uri 'self'",
   "object-src 'none'",
   "frame-ancestors 'none'",
-  // Next.js emits inline bootstrap scripts; allow them while this policy is measured.
+  // Next.js emits inline bootstrap scripts. This baseline does not prevent all script injection.
   "script-src 'self' 'unsafe-inline'",
   // Tailwind/React components use inline style attributes in the current app.
   "style-src 'self' 'unsafe-inline'",
@@ -20,8 +20,9 @@ const contentSecurityPolicyReportOnly = [
 
 const securityHeaders = [
   {
-    key: "Content-Security-Policy-Report-Only",
-    value: contentSecurityPolicyReportOnly,
+    // Development uses eval/HMR; enforce the policy on production builds.
+    key: process.env.NODE_ENV === "development" ? "Content-Security-Policy-Report-Only" : "Content-Security-Policy",
+    value: contentSecurityPolicy,
   },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
@@ -50,6 +51,14 @@ const nextConfig = {
         source: "/(.*)",
         headers: securityHeaders,
       },
+      ...["/auth/:path*", "/login", "/signup"].map((source) => ({
+        source,
+        headers: [
+          { key: "Cache-Control", value: "private, no-store" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+        ],
+      })),
     ];
   },
 };

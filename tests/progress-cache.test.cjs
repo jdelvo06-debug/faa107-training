@@ -215,12 +215,15 @@ test("pending import retry uses its durable snapshot when anonymous progress mut
 
 test("claim ownership is pinned to the first user and completed claims never import twice", async () => {
   const { anonymousProgressKey, claimAnonymousProgress, completeAnonymousImport } = loadTypeScriptModule("lib/progress-cache");
-  const storage = new MemoryStorage({ [anonymousProgressKey]: JSON.stringify(progressWithSlide("m1-1")) });
+  const storage = new MemoryStorage({ [anonymousProgressKey]: JSON.stringify({
+    ...progressWithSlide("m1-1"), guestExamResetId: GENERATION,
+  }) });
   const locks = new ImmediateLocks();
   const claimed = await claimAnonymousProgress(storage, locks, USER_A, NOW);
   assert.equal((await claimAnonymousProgress(storage, locks, USER_B, NOW)).status, "owned-by-other");
   const completed = await completeAnonymousImport(storage, locks, USER_A, claimed.claim.snapshotHash, NOW);
   assert.deepEqual(completed, { status: "complete", anonymousCleared: true });
+  assert.deepEqual(JSON.parse(storage.getItem(anonymousProgressKey)), { ...emptyProgress(), guestExamResetId: GENERATION });
   assert.equal((await claimAnonymousProgress(storage, locks, USER_A, NOW)).status, "complete");
   assert.equal((await claimAnonymousProgress(storage, locks, USER_B, NOW)).status, "owned-by-other");
 });
@@ -323,6 +326,104 @@ test("the synchronous progress funnel preserves anonymous behavior and authentic
   }
 });
 
+test("browser recovery reconciles legacy combined reviews and counts each catalog card once", async () => {
+  const { anonymousProgressKey, claimAnonymousProgress, completeAnonymousImport, progressKeyForUser, readAuthenticatedCache } = loadTypeScriptModule("lib/progress-cache");
+  const progressStorage = loadTypeScriptModule("lib/progress-storage");
+  const { getFlashcardTotals } = loadTypeScriptModule("lib/progress-selectors");
+  const earlier = "2026-07-12T10:00:00.000Z";
+  const later = "2026-07-12T11:00:00.000Z";
+  const legacy = emptyProgress({
+    flashcards: {
+      all: {
+        known: ["fc-1-ftn", "fc-1-ftn", "fc-3-classc", "invalid"],
+        unknown: ["fc-1-uag"],
+        reviewedAt: { "fc-1-ftn": later },
+      },
+      "1": {
+        known: ["fc-1-uag"],
+        unknown: ["fc-1-ftn"],
+        reviewedAt: { "fc-1-ftn": earlier },
+      },
+    },
+  });
+  const expected = {
+    "1": { known: ["fc-1-ftn", "fc-1-uag"], unknown: [], reviewedAt: { "fc-1-ftn": later } },
+    "3": { known: ["fc-3-classc"], unknown: [] },
+  };
+  const storage = new MemoryStorage({
+    [anonymousProgressKey]: JSON.stringify(legacy),
+    [progressKeyForUser(USER_A)]: JSON.stringify({
+      envelopeVersion: 1,
+      progress: legacy,
+      baseProgress: legacy,
+      resetGeneration: GENERATION,
+      resetEpoch: "0",
+      revision: "1",
+    }),
+  });
+  const originalWindow = global.window;
+  global.window = { localStorage: storage, dispatchEvent: () => true };
+  try {
+    progressStorage.setProgressOwner(null);
+    assert.deepEqual(progressStorage.getProgress().flashcards, expected);
+    assert.deepEqual(getFlashcardTotals(progressStorage.getProgress()), { total: 61, reviewed: 3, known: 3, unknown: 0 });
+    const locks = new ImmediateLocks();
+    const { claim } = await claimAnonymousProgress(storage, locks, USER_A, NOW);
+    assert.deepEqual(claim.snapshot.flashcards, expected);
+    assert.equal((await claimAnonymousProgress(storage, locks, USER_B, NOW)).status, "owned-by-other");
+    assert.equal((await completeAnonymousImport(storage, locks, USER_A, claim.snapshotHash, NOW)).anonymousCleared, true);
+    const { envelope } = readAuthenticatedCache(storage, USER_A, NOW);
+    assert.deepEqual(envelope.progress.flashcards, expected);
+    assert.deepEqual(envelope.baseProgress.flashcards, { "1": legacy.flashcards["1"] });
+    progressStorage.setProgressOwner(USER_A);
+    assert.deepEqual(progressStorage.getProgress().flashcards, expected);
+    progressStorage.setProgressOwner(USER_B);
+    assert.deepEqual(progressStorage.getProgress().flashcards, {});
+  } finally {
+    progressStorage.setProgressOwner(null);
+    global.window = originalWindow;
+  }
+});
+
+test("finishing an older anonymous import preserves recovered reviews outside its snapshot", async () => {
+  const { anonymousProgressKey, claimAnonymousProgress, completeAnonymousImport } = loadTypeScriptModule("lib/progress-cache");
+  const original = progressWithSlide("m1-1");
+  const storage = new MemoryStorage({ [anonymousProgressKey]: JSON.stringify(original) });
+  const locks = new ImmediateLocks();
+  const { claim } = await claimAnonymousProgress(storage, locks, USER_A, NOW);
+  const legacy = { ...original, flashcards: { all: { known: ["fc-1-ftn"], unknown: [] } } };
+  storage.setItem(anonymousProgressKey, JSON.stringify(legacy));
+
+  assert.equal((await claimAnonymousProgress(storage, locks, USER_A, NOW)).claim.snapshotHash, claim.snapshotHash);
+  assert.deepEqual(await completeAnonymousImport(storage, locks, USER_A, claim.snapshotHash, NOW), {
+    status: "complete",
+    anonymousCleared: false,
+  });
+  assert.deepEqual(JSON.parse(storage.getItem(anonymousProgressKey)), legacy);
+});
+
+test("anonymous import cleanup preserves writes made after verifying a recovered snapshot", async () => {
+  const { anonymousImportKey, anonymousProgressKey, claimAnonymousProgress, completeAnonymousImport } = loadTypeScriptModule("lib/progress-cache");
+  const legacy = emptyProgress({ flashcards: { all: { known: ["fc-1-ftn"], unknown: [] } } });
+  const updated = { ...legacy, modules: progressWithSlide("m1-1").modules };
+  class ConcurrentStorage extends MemoryStorage {
+    setItem(key, value) {
+      super.setItem(key, value);
+      if (key === anonymousImportKey && JSON.parse(value).state === "complete") {
+        super.setItem(anonymousProgressKey, JSON.stringify(updated));
+      }
+    }
+  }
+  const storage = new ConcurrentStorage({ [anonymousProgressKey]: JSON.stringify(legacy) });
+  const locks = new ImmediateLocks();
+  const { claim } = await claimAnonymousProgress(storage, locks, USER_A, NOW);
+  assert.deepEqual(await completeAnonymousImport(storage, locks, USER_A, claim.snapshotHash, NOW), {
+    status: "complete",
+    anonymousCleared: false,
+  });
+  assert.deepEqual(JSON.parse(storage.getItem(anonymousProgressKey)), updated);
+});
+
 test("local writers timestamp module visits and only flashcards whose rendered state changes", () => {
   const originalWindow = global.window;
   const storage = new MemoryStorage();
@@ -340,13 +441,17 @@ test("local writers timestamp module visits and only flashcards whose rendered s
             "fc-1-uag": "2026-07-12T10:00:00.000Z",
           },
         },
+        "2": { known: null, unknown: [] },
       },
     }));
-    progressStorage.saveFlashcardProgress("1", {
-      known: ["fc-1-ftn", "fc-1-uag"],
-      unknown: [],
-    });
-    const flashcards = progressStorage.getProgress().flashcards["1"];
+    progressStorage.reviewFlashcard({ moduleId: "1", id: "fc-1-uag" }, true);
+    progressStorage.reviewFlashcard({ moduleId: "3", id: "fc-3-classc" }, false);
+    progressStorage.reviewFlashcard({ moduleId: "1", id: "fc-1-uag" }, true);
+    const progress = progressStorage.getProgress();
+    const flashcards = progress.flashcards["1"];
+    assert.deepEqual(Object.keys(progress.flashcards), ["1", "3"]);
+    assert.deepEqual(progress.flashcards["3"].unknown, ["fc-3-classc"]);
+    assert.equal(loadTypeScriptModule("lib/progress-selectors").getFlashcardTotals(progress).reviewed, 3);
     assert.equal(flashcards.reviewedAt["fc-1-ftn"], "2026-07-12T10:00:00.000Z");
     assert.notEqual(flashcards.reviewedAt["fc-1-uag"], "2026-07-12T10:00:00.000Z");
     assert.match(flashcards.reviewedAt["fc-1-uag"], /^\d{4}-\d{2}-\d{2}T/);
@@ -360,21 +465,137 @@ test("local writers timestamp module visits and only flashcards whose rendered s
   }
 });
 
-test("active exam persistence remains one device-local key across owner context changes", () => {
+test("exam drafts are isolated by owner and resets clear only the current draft", () => {
+  const originalWindow = global.window;
+  const questions = [{
+    id: "q1", prompt: "Question", choices: ["A", "B", "C", "D"], correctIndex: 0, explanation: "", topic: "Operations",
+  }];
+  const legacy = { version: 1, started: true, questionIds: ["q1"], answers: { q1: 3 }, flags: [], currentIndex: 0, deadlineAt: Date.now() + 60_000 };
+  const storage = new MemoryStorage({ "faa107-active-exam-v1": JSON.stringify(legacy) });
+  global.window = { localStorage: storage, dispatchEvent: () => true };
+  const learner = loadTypeScriptModule("lib/progress-storage");
+  try {
+    function start(owner, answer) {
+      learner.setProgressOwner(owner);
+      assert.equal(learner.getActiveExamSession(questions), null);
+      const draft = learner.createExamDraft(owner);
+      assert.equal(learner.saveActiveExamSession({ ...legacy, answers: { q1: answer } }, draft, true), "saved");
+      return draft;
+    }
+    const guest = start(null, 0);
+    const a = start(USER_A, 1);
+    const b = start(USER_B, 2);
+    const attempt = { score: 1, total: 1, passed: true, topicScores: {}, flaggedCount: 0 };
+    assert.equal(learner.getActiveExamSession(questions, USER_A), null);
+    assert.equal(learner.saveActiveExamSession(legacy, a), "stale");
+    assert.equal(learner.completeExamAttempt(attempt, a), null);
+    assert.deepEqual(learner.getProgress().examAttempts, []);
+    assert.equal(learner.getActiveExamSession(questions).draft.id, b.id);
+
+    learner.setProgressOwner(USER_A);
+    assert.equal(learner.getActiveExamSession(questions).answers.q1, 1);
+    learner.clearActiveExamSession(USER_A);
+    assert.equal(learner.getActiveExamSession(questions), null);
+    assert.equal(learner.saveActiveExamSession(legacy, a), "stale");
+    assert.equal(learner.completeExamAttempt(attempt, a), null);
+    learner.setProgressOwner(USER_B);
+    assert.equal(learner.getActiveExamSession(questions).answers.q1, 2);
+
+    learner.setProgressOwner(null);
+    assert.equal(learner.getActiveExamSession(questions).answers.q1, 0);
+    learner.resetProgress();
+    assert.equal(learner.getActiveExamSession(questions), null);
+    assert.equal(learner.saveActiveExamSession(legacy, guest), "stale");
+    assert.equal(storage.values.get("faa107-active-exam-v1"), JSON.stringify(legacy));
+  } finally {
+    learner.setProgressOwner(null);
+    global.window = originalWindow;
+  }
+});
+
+test("a newly observed account reset invalidates an older local draft before it can save or submit", () => {
   const originalWindow = global.window;
   const storage = new MemoryStorage();
   global.window = { localStorage: storage, dispatchEvent: () => true };
+  const learner = loadTypeScriptModule("lib/progress-storage");
+  const { writeAuthenticatedCache } = loadTypeScriptModule("lib/progress-cache");
   try {
-    const progressStorage = loadTypeScriptModule("lib/progress-storage");
-    const session = { version: 1, questionIds: ["m1-q1"] };
-    progressStorage.setProgressOwner(USER_A);
-    assert.equal(progressStorage.saveActiveExamSession(session), true);
-    progressStorage.setProgressOwner(USER_B);
-    assert.equal(storage.values.has("faa107-active-exam-v1"), true);
-    assert.equal(storage.values.has(`faa107-active-exam-v1:${USER_A}`), false);
+    learner.setProgressOwner(USER_A);
+    const draft = learner.createExamDraft(USER_A);
+    const session = { version: 1, questionIds: ["q1"] };
+    assert.equal(learner.saveActiveExamSession(session, draft, true), "saved");
+    assert.equal(learner.getActiveExamDraftId(USER_A), draft.id);
+    const progress = emptyProgress();
+    writeAuthenticatedCache(storage, USER_A, {
+      envelopeVersion: 1, progress, baseProgress: progress, resetGeneration: GENERATION, resetEpoch: "1", revision: "2",
+    }, NOW);
+    assert.equal(learner.getActiveExamDraftId(USER_A), null);
+    assert.equal(learner.saveActiveExamSession(session, draft), "stale");
+    assert.equal(learner.completeExamAttempt({ score: 0, total: 1, passed: false, topicScores: {}, flaggedCount: 0 }, draft), null);
+    const afterReset = learner.createExamDraft(USER_A);
+    assert.equal(learner.saveActiveExamSession(session, afterReset, true), "saved");
+    assert.equal(learner.saveActiveExamSession(session, draft), "stale");
+    learner.clearResetExamDraft(USER_A, "1");
+    assert.equal(learner.getActiveExamDraftId(USER_A), afterReset.id);
+    learner.clearResetExamDraft(USER_A, "2");
+    assert.equal(learner.getActiveExamDraftId(USER_A), null);
   } finally {
-    const progressStorage = moduleCache.get(path.join(root, "lib/progress-storage.ts"))?.exports;
-    progressStorage?.setProgressOwner(null);
+    learner.setProgressOwner(null);
+    global.window = originalWindow;
+  }
+});
+
+test("a guest reset invalidates an unfinished exam even when the draft could not be saved", () => {
+  const originalWindow = global.window;
+  const storage = new MemoryStorage();
+  const setItem = storage.setItem.bind(storage);
+  storage.setItem = (key, value) => {
+    if (key === "faa107-active-exam-v2:guest") throw new Error("QuotaExceededError");
+    return setItem(key, value);
+  };
+  global.window = { localStorage: storage, dispatchEvent: () => true };
+  const learner = loadTypeScriptModule("lib/progress-storage");
+  try {
+    const draft = learner.createExamDraft(null);
+    assert.equal(learner.saveActiveExamSession({ version: 1 }, draft, true), "unavailable");
+    learner.resetProgress();
+    const guestProgress = JSON.parse(storage.getItem("faa107-progress-v1"));
+    assert.notEqual(guestProgress.guestExamResetId, draft.resetEpoch);
+    assert.equal(learner.isExamDraftScopeCurrent(draft), false);
+    const attempt = { score: 0, total: 1, passed: false, topicScores: {}, flaggedCount: 0 };
+    assert.equal(learner.completeExamAttempt(attempt, draft, true), null);
+    assert.deepEqual(learner.getProgress().examAttempts, []);
+  } finally {
+    global.window = originalWindow;
+  }
+});
+
+test("an exam submission cannot write through a reset that lands after the draft check", () => {
+  const originalWindow = global.window;
+  const learner = loadTypeScriptModule("lib/progress-storage");
+  const accountKey = `faa107-progress-v1:${USER_A}`;
+  const draftKey = `faa107-active-exam-v2:${USER_A}`;
+  const base = emptyProgress();
+  const envelope = { envelopeVersion: 1, progress: base, baseProgress: base, resetGeneration: GENERATION, resetEpoch: "0", revision: "0" };
+  const storage = new MemoryStorage({ [accountKey]: JSON.stringify(envelope) });
+  global.window = { localStorage: storage, dispatchEvent: () => true };
+  try {
+    learner.setProgressOwner(USER_A);
+    const draft = learner.createExamDraft(USER_A);
+    assert.equal(learner.saveActiveExamSession({ version: 1 }, draft, true), "saved");
+    const getItem = storage.getItem.bind(storage);
+    storage.getItem = (key) => {
+      const raw = getItem(key);
+      if (key === draftKey) {
+        storage.setItem(accountKey, JSON.stringify({ ...envelope, resetEpoch: "1", revision: "1" }));
+      }
+      return raw;
+    };
+    const attempt = { score: 0, total: 1, passed: false, topicScores: {}, flaggedCount: 0 };
+    assert.equal(learner.completeExamAttempt(attempt, draft), null);
+    assert.deepEqual(learner.getProgress().examAttempts, []);
+  } finally {
+    learner.setProgressOwner(null);
     global.window = originalWindow;
   }
 });

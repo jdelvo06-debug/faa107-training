@@ -10,7 +10,13 @@ import {
   type ProgressSyncCoordinator,
   type ProgressSyncSnapshot,
 } from "@/lib/progress-sync";
-import { resetProgress as resetLocalProgress, setProgressOwner, subscribeProgressWrites } from "@/lib/progress-storage";
+import {
+  clearResetExamDraft,
+  getProgressOwner,
+  resetProgress as resetLocalProgress,
+  setProgressOwner,
+  subscribeProgressWrites,
+} from "@/lib/progress-storage";
 
 interface AuthContextValue {
   user: User | null;
@@ -47,6 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       storage,
       locks: navigator.locks,
       setProgressOwner,
+      clearExamDraft: clearResetExamDraft,
       notifyProgress: () => window.dispatchEvent(new Event("faa107-progress")),
     });
     coordinatorRef.current = coordinator;
@@ -119,13 +126,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function resetProgress() {
     if (loading) throw new Error("Account status is still loading. Please try again.");
+    if (getProgressOwner() !== (user?.id ?? null)) throw new Error("The active account changed. Please try again.");
     if (!user) {
       resetLocalProgress();
       return;
     }
     const coordinator = coordinatorRef.current;
     if (!coordinator) throw new Error("Progress sync is unavailable. Please try again.");
-    await coordinator.reset();
+    await coordinator.reset(user.id);
   }
 
   return (

@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { useAuth } from "@/components/auth-provider";
 import { addActivity, getProgress, markSlideVisited, useProgress } from "@/lib/progress-storage";
 import type { Module, SlideContentBlock } from "@/lib/types";
 import { isFocusContained } from "@/lib/utils";
@@ -119,9 +120,18 @@ function BlockRenderer({ block }: { block: SlideContentBlock }) {
 export function SlideViewer({ courseModule }: { courseModule: Module }) {
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState(1);
+  const [restoredSession, setRestoredSession] = useState<string | null>(null);
+  const [isOnline, setIsOnline] = useState(true);
+  const { user, loading, progressSync } = useAuth();
+  const session = `${user?.id ?? "anonymous"}:${courseModule.id}`;
+  const canRestore = !loading && (!user || (
+    progressSync.userId === user.id
+    && (!isOnline || (progressSync.status !== "idle" && progressSync.status !== "saving"))
+  ));
+  const isRestored = !loading && restoredSession === session;
   const shouldReduceMotion = useReducedMotion();
   const progress = useProgress();
-  const slide = courseModule.slides[index];
+  const slide = courseModule.slides[Math.min(index, courseModule.slides.length - 1)];
   const isFinalSlide = index === courseModule.slides.length - 1;
   const moduleProgress = progress.modules[courseModule.id];
   const isModuleComplete = moduleProgress?.completed === true;
@@ -141,15 +151,35 @@ export function SlideViewer({ courseModule }: { courseModule: Module }) {
   const transitionConfig = shouldReduceMotion ? { duration: 0 } : { duration: 0.28, ease: "easeOut" as const };
 
   useEffect(() => {
+    const updateConnection = () => setIsOnline(navigator.onLine);
+    updateConnection();
+    window.addEventListener("online", updateConnection);
+    window.addEventListener("offline", updateConnection);
+    return () => {
+      window.removeEventListener("online", updateConnection);
+      window.removeEventListener("offline", updateConnection);
+    };
+  }, []);
+
+  useEffect(() => {
+    setRestoredSession(null);
+    lastVisitedId.current = null;
+  }, [session]);
+
+  useEffect(() => {
+    if (!canRestore || restoredSession === session) return;
     const saved = getProgress();
     const lastSlideId = saved.modules[courseModule.id]?.lastSlideId;
-    if (lastSlideId) {
-      const savedIndex = courseModule.slides.findIndex((s) => s.id === lastSlideId);
-      if (savedIndex !== -1) {
-        setIndex(savedIndex);
-      }
-    }
-  }, [courseModule.id, courseModule.slides]);
+    const savedIndex = courseModule.slides.findIndex((s) => s.id === lastSlideId);
+    setIndex(savedIndex >= 0 ? savedIndex : 0);
+    // Restoring a bookmark is not a new visit and must not supersede remote progress.
+    // With no offline account bookmark, do not invent a newer visit before cloud
+    // reconciliation. Deliberate navigation still records the learner's action.
+    lastVisitedId.current = savedIndex >= 0
+      ? lastSlideId!
+      : user && !isOnline ? courseModule.slides[0].id : null;
+    setRestoredSession(session);
+  }, [canRestore, restoredSession, session, courseModule.id, courseModule.slides, user, isOnline]);
 
   const goToSlide = (nextIndex: number) => {
     setDirection(nextIndex > index ? 1 : -1);
@@ -157,6 +187,7 @@ export function SlideViewer({ courseModule }: { courseModule: Module }) {
   };
 
   useEffect(() => {
+    if (!isRestored) return;
     if (lastVisitedId.current === slide.id) return;
     lastVisitedId.current = slide.id;
 
@@ -165,10 +196,11 @@ export function SlideViewer({ courseModule }: { courseModule: Module }) {
       label: `Viewed Module ${courseModule.number}: ${slide.title}`,
       href: `/modules/${courseModule.id}`
     });
-  }, [courseModule.id, courseModule.number, courseModule.slides.length, slide.id, slide.title]);
+  }, [isRestored, session, courseModule.id, courseModule.number, courseModule.slides.length, slide.id, slide.title]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (!isRestored) return;
       if (!isFocusContained(containerRef.current, event.target)) {
         return;
       }
@@ -183,7 +215,11 @@ export function SlideViewer({ courseModule }: { courseModule: Module }) {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [courseModule.slides.length]);
+  }, [isRestored, courseModule.slides.length]);
+
+  if (!isRestored) {
+    return <p role="status" className="p-6 text-slate-200">Loading your saved lesson position…</p>;
+  }
 
   return (
     <div ref={containerRef} tabIndex={0} className={`${styles.coursePage} grid gap-5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/50 rounded-lg`}>

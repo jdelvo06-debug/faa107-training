@@ -157,6 +157,7 @@ function harness(overrides = {}) {
   const timers = overrides.timers ?? new FakeTimers();
   const rpc = overrides.rpc ?? new FakeRpc();
   const owners = [];
+  const clearedDrafts = [];
   let online = overrides.online ?? true;
   let operation = 0;
   const coordinator = createProgressSyncCoordinator({
@@ -170,8 +171,9 @@ function harness(overrides = {}) {
     setTimeout: timers.setTimeout.bind(timers),
     clearTimeout: timers.clearTimeout.bind(timers),
     setProgressOwner(userId) { owners.push(userId); },
+    clearExamDraft(userId, resetEpoch) { clearedDrafts.push({ userId, resetEpoch }); },
   });
-  return { coordinator, rpc, storage, timers, owners, setOnline(value) { online = value; } };
+  return { coordinator, rpc, storage, timers, owners, clearedDrafts, setOnline(value) { online = value; } };
 }
 
 test("RPC adapter uses owner-only SELECT, approved RPCs, bigint strings, and owner-filtered Realtime", async () => {
@@ -250,6 +252,44 @@ test("startup with no remote row takes the null-generation first-commit path", a
   assert.equal(h.rpc.commits[0].expectedRevision, null);
   assert.equal(h.rpc.commits[0].expectedGeneration, null);
   assert.equal(h.rpc.commits[0].baseProgress.modules && Object.keys(h.rpc.commits[0].baseProgress.modules).length, 0);
+});
+
+test("startup syncs recovered account reviews once and respects the server reset generation", async () => {
+  const { progressKeyForUser, readAuthenticatedCache } = loadTypeScriptModule("lib/progress-cache");
+  const progress = progressWithSlide("m1-1");
+  progress.flashcards.all = { known: ["fc-1-ftn"], unknown: [] };
+  const envelope = {
+    envelopeVersion: 1,
+    progress,
+    resetGeneration: GEN_A,
+    resetEpoch: "0",
+    revision: "0",
+    baseProgress: emptyProgress(),
+  };
+  const unverified = { ...envelope, resetGeneration: null, resetEpoch: null, revision: null, baseProgress: null };
+  const afterReset = row({ generation: GEN_B, epoch: "1", revision: "2" });
+  for (const [local, remote, expectedCommits] of [
+    [envelope, row(), 1],
+    [unverified, row(), 0],
+    [envelope, afterReset, 0],
+    [unverified, afterReset, 0],
+  ]) {
+    const storage = new MemoryStorage({ [progressKeyForUser(USER_A)]: JSON.stringify(local) });
+    const h = harness({ storage });
+    h.rpc.fetchImpl = async () => ({ status: "ok", row: remote });
+    await h.coordinator.authChanged({ id: USER_A });
+    assert.equal(h.rpc.commits.length, expectedCommits);
+    const cards = expectedCommits ? { "1": { known: ["fc-1-ftn"], unknown: [] } } : {};
+    assert.deepEqual(readAuthenticatedCache(storage, USER_A, NOW).envelope.progress.flashcards, cards);
+    if (expectedCommits) {
+      assert.deepEqual(h.rpc.commits[0].proposedProgress.flashcards, cards);
+      assert.deepEqual(h.rpc.commits[0].baseProgress.flashcards, {});
+    }
+    if (local === unverified) {
+      assert.deepEqual(readAuthenticatedCache(storage, USER_A, NOW).envelope.progress.modules, {});
+    }
+    await h.coordinator.dispose();
+  }
 });
 
 test("local writes persist the unsynced marker before one debounce timer and then commit", async () => {
@@ -674,11 +714,59 @@ test("Realtime epoch-zero creation preserves a dirty null-generation first candi
   assert.deepEqual(h.rpc.commits[0].proposedProgress.modules["1"].visitedSlideIds, ["m1-1", "m1-2"]);
 });
 
+test("a draft that finishes during sign-in cannot carry a pre-reset exam into the new epoch", async () => {
+  const { writeAuthenticatedCache, readAuthenticatedCache } = loadTypeScriptModule("lib/progress-cache");
+  const h = harness();
+  const base = progressWithSlide("m1-1");
+  const staleEnvelope = {
+    envelopeVersion: 1, progress: base, baseProgress: base, resetGeneration: GEN_A, resetEpoch: "0", revision: "0",
+  };
+  writeAuthenticatedCache(h.storage, USER_A, staleEnvelope, NOW);
+  let confirmFetchStarted;
+  const fetchStarted = new Promise((resolve) => { confirmFetchStarted = resolve; });
+  let resolveFetch;
+  h.rpc.fetchImpl = () => new Promise((resolve) => {
+    resolveFetch = resolve;
+    confirmFetchStarted();
+  });
+  h.rpc.commitImpl = async (input) => result("committed", {
+    progress: input.proposedProgress, generation: GEN_B, epoch: "1", revision: "2",
+  });
+  const signingIn = h.coordinator.authChanged({ id: USER_A });
+  await fetchStarted;
+  const examAttempt = {
+    id: "90000000-0000-4000-8000-000000000001", completedAt: NOW.toISOString(),
+    score: 1, total: 1, passed: true, topicScores: {}, flaggedCount: 0,
+  };
+  const progress = {
+    ...progressWithSlide("m1-2"),
+    examAttempts: [examAttempt],
+    recentActivity: [{ id: examAttempt.id, at: NOW.toISOString(), label: "Completed practice exam: 1/1", href: "/exam/results" }],
+  };
+  writeAuthenticatedCache(h.storage, USER_A, { ...staleEnvelope, progress }, NOW);
+  assert.equal(readAuthenticatedCache(h.storage, USER_A, NOW).envelope.progress.examAttempts.length, 1);
+  h.coordinator.localWrite();
+  writeAuthenticatedCache(h.storage, USER_A, {
+    ...staleEnvelope, progress: emptyProgress(), baseProgress: emptyProgress(), resetGeneration: GEN_B, resetEpoch: "1", revision: "1",
+  }, NOW);
+  resolveFetch({ status: "ok", row: row({ generation: GEN_B, epoch: "1", revision: "1" }) });
+  await signingIn;
+
+  const synced = readAuthenticatedCache(h.storage, USER_A, NOW).envelope.progress;
+  assert.deepEqual(synced.examAttempts, []);
+  assert.deepEqual(synced.recentActivity, []);
+  assert.deepEqual(synced.modules["1"].visitedSlideIds, ["m1-2"]);
+  assert.deepEqual(h.rpc.commits[0].proposedProgress.examAttempts, []);
+  h.coordinator.dispose();
+});
+
 test("reset is serialized, keeps old state on failure, and adopts the returned empty epoch on success", async () => {
   const { writeAuthenticatedCache } = loadTypeScriptModule("lib/progress-cache");
   const h = harness();
   h.rpc.fetchImpl = async () => ({ status: "ok", row: row({ progress: progressWithSlide("m1-1") }) });
   await h.coordinator.authChanged({ id: USER_A });
+  await assert.rejects(h.coordinator.reset(USER_B), /active account changed/i);
+  assert.equal(h.rpc.resets.length, 0);
   writeAuthenticatedCache(h.storage, USER_A, {
     envelopeVersion: 1,
     progress: progressWithSlide("m1-1"),
@@ -689,9 +777,11 @@ test("reset is serialized, keeps old state on failure, and adopts the returned e
   }, NOW);
   h.rpc.resetImpl = async () => { throw Object.assign(new Error("offline"), { kind: "transient" }); };
   await assert.rejects(h.coordinator.reset(), /offline/);
+  assert.deepEqual(h.clearedDrafts, []);
   assert.equal(JSON.parse(h.storage.values.get(`faa107-progress-v1:${USER_A}`)).resetGeneration, GEN_A);
   h.rpc.resetImpl = async () => result("reset", { progress: emptyProgress(), revision: "1", generation: GEN_B, epoch: "1" });
   await h.coordinator.reset();
+  assert.deepEqual(h.clearedDrafts, [{ userId: USER_A, resetEpoch: "1" }]);
   assert.equal(h.rpc.resets[1].operationId, h.rpc.resets[0].operationId);
   const cached = JSON.parse(h.storage.values.get(`faa107-progress-v1:${USER_A}`));
   assert.deepEqual(cached.progress, emptyProgress());

@@ -7,6 +7,7 @@ import { useAuth } from "@/components/auth-provider";
 import { courseModuleMetadata as modules } from "@/lib/course-metadata";
 import { getFlashcardTotals, getOverallProgress, getResumeTarget, getTopicModuleHref, getWeakAreas } from "@/lib/progress-selectors";
 import { useProgress } from "@/lib/progress-storage";
+import { ACCOUNT_DELETION_URL } from "@/lib/site-policy";
 import styles from "./modern-flight-school.module.css";
 
 export function DashboardSummary() {
@@ -24,8 +25,8 @@ export function DashboardSummary() {
   async function handleResetProgress() {
     if (loading || resetting) return;
     const confirmation = user
-      ? "Reset progress? This removes saved progress from this account across devices. This cannot be undone."
-      : "Reset progress? This removes saved progress from this browser only. This cannot be undone.";
+      ? "Reset progress? This removes saved progress from this account across devices and clears your unfinished exam. This cannot be undone."
+      : "Reset progress? This removes saved progress and your unfinished exam from this browser only. This cannot be undone.";
     if (!window.confirm(confirmation)) return;
 
     setResetError(null);
@@ -113,6 +114,13 @@ export function DashboardSummary() {
             <RotateCcw aria-hidden="true" /> {loading ? "Checking account…" : resetting ? "Resetting progress…" : "Reset progress"}
           </button>
           <p className={styles.resetStatus} role="status" aria-live="polite">{resetError}</p>
+          {!loading && user ? (
+            <div className={styles.accountDeletion}>
+              <p>Resetting progress does not delete your account.</p>
+              <a href={ACCOUNT_DELETION_URL}>Request account deletion</a>
+              <p>Email us from your account email address. We will verify the request before deleting your account and cloud progress. Opening an email does not submit a request.</p>
+            </div>
+          ) : null}
         </section>
       </div>
     </div>

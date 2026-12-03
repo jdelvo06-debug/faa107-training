@@ -305,6 +305,17 @@ function normalizeFlashcardProgress(moduleId: string, value: unknown, now: Date)
   return progress;
 }
 
+export function normalizeFlashcardReviews(value: unknown, now = new Date()): ProgressState["flashcards"] {
+  const normalized: ProgressState["flashcards"] = {};
+  if (!isPlainObject(value)) return normalized;
+  for (const moduleId of Array.from(FLASHCARDS_BY_MODULE.keys())) {
+    if (!(moduleId in value)) continue;
+    const progress = normalizeFlashcardProgress(moduleId, value[moduleId], now);
+    if (progress) normalized[moduleId] = progress;
+  }
+  return normalized;
+}
+
 export function normalizeProgress(value: unknown, now = new Date()): NormalizeResult {
   if (!isPlainObject(value)) return { status: "invalid", reason: "Progress must be a plain object", raw: value };
   const version = value.version;
@@ -322,14 +333,7 @@ export function normalizeProgress(value: unknown, now = new Date()): NormalizeRe
     }
   }
 
-  const normalizedFlashcards: ProgressState["flashcards"] = {};
-  if (isPlainObject(value.flashcards)) {
-    for (const courseModule of modules) {
-      if (!(courseModule.id in value.flashcards)) continue;
-      const progress = normalizeFlashcardProgress(courseModule.id, value.flashcards[courseModule.id], now);
-      if (progress) normalizedFlashcards[courseModule.id] = progress;
-    }
-  }
+  const normalizedFlashcards = normalizeFlashcardReviews(value.flashcards, now);
 
   const quizAttempts = Array.isArray(value.quizAttempts)
     ? value.quizAttempts.map((attempt) => normalizeQuizAttempt(attempt, now)).filter((attempt): attempt is QuizAttempt => attempt !== null)
@@ -400,12 +404,12 @@ function cardState(progress: FlashcardProgress | undefined, cardId: string): "kn
   return null;
 }
 
-function mergeFlashcards(local: ProgressState, remote: ProgressState): ProgressState["flashcards"] {
+function mergeFlashcards(local: ProgressState["flashcards"], remote: ProgressState["flashcards"]): ProgressState["flashcards"] {
   const merged: ProgressState["flashcards"] = {};
   for (const courseModule of modules) {
     const cards = FLASHCARDS_BY_MODULE.get(courseModule.id) ?? [];
-    const localProgress = local.flashcards[courseModule.id];
-    const remoteProgress = remote.flashcards[courseModule.id];
+    const localProgress = local[courseModule.id];
+    const remoteProgress = remote[courseModule.id];
     if (!localProgress && !remoteProgress) continue;
     const deck: FlashcardProgress = { known: [], unknown: [] };
     const reviewedAt: Record<string, string> = {};
@@ -440,6 +444,23 @@ function mergeFlashcards(local: ProgressState, remote: ProgressState): ProgressS
   return merged;
 }
 
+// Translate the old combined deck at the browser boundary. Server snapshots
+// and commit bases continue to use the same module-only canonical format.
+export function recoverLegacyFlashcardReviews(value: unknown, now = new Date()): ProgressState["flashcards"] | null {
+  if (!isPlainObject(value) || !isPlainObject(value.all)) return null;
+
+  const combinedReviews: ProgressState["flashcards"] = {};
+  for (const moduleId of Array.from(FLASHCARDS_BY_MODULE.keys())) {
+    const combinedReview = normalizeFlashcardProgress(moduleId, value.all, now);
+    if (combinedReview && (combinedReview.known.length || combinedReview.unknown.length)) {
+      combinedReviews[moduleId] = combinedReview;
+    }
+  }
+  return Object.keys(combinedReviews).length
+    ? mergeFlashcards(normalizeFlashcardReviews(value, now), combinedReviews)
+    : null;
+}
+
 export function mergeProgress(local: ProgressState, remote: ProgressState, now = new Date()): ProgressState {
   const normalizedLocal = requireNormalized(local, now);
   const normalizedRemote = requireNormalized(remote, now);
@@ -447,7 +468,7 @@ export function mergeProgress(local: ProgressState, remote: ProgressState, now =
     version: 1,
     modules: mergeModules(normalizedLocal, normalizedRemote),
     quizAttempts: sortAttempts([...normalizedLocal.quizAttempts, ...normalizedRemote.quizAttempts], 30),
-    flashcards: mergeFlashcards(normalizedLocal, normalizedRemote),
+    flashcards: mergeFlashcards(normalizedLocal.flashcards, normalizedRemote.flashcards),
     examAttempts: sortAttempts([...normalizedLocal.examAttempts, ...normalizedRemote.examAttempts], 10),
     recentActivity: sortActivities([...normalizedLocal.recentActivity, ...normalizedRemote.recentActivity]),
   };

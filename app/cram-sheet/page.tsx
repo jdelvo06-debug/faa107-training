@@ -9,7 +9,10 @@ import {
   CRAM_TEST_FORMAT,
   CRAM_WEATHER_MINIMUMS,
 } from "@/lib/cram-sheet-data";
-import { OFFICIAL_REGULATORY_SOURCES } from "@/lib/regulatory-sources";
+import {
+  OFFICIAL_REGULATORY_SOURCES,
+  TYPICAL_CLASS_C_CORE,
+} from "@/lib/regulatory-sources";
 
 export const metadata: Metadata = {
   title: "FAA Part 107 Cram Sheet",
@@ -46,6 +49,10 @@ export default function CramSheetPage() {
           ))}
         </div>
 
+        <p className="mt-3 text-xs text-muted-foreground print:text-gray-700">
+          Sources: <a className="underline" href={OFFICIAL_REGULATORY_SOURCES.safetyEventReporting.url}>14 CFR § 107.9</a>
+          {" · "}<a className="underline" href="https://www.ecfr.gov/current/title-14/part-107/section-107.29">14 CFR § 107.29</a>
+        </p>
         <h3 className="font-semibold text-sm mt-5 mb-2">Operations Over People — Category Snapshot</h3>
         <div className="grid gap-2 text-xs">
           {CRAM_OPERATIONS_OVER_PEOPLE.map(({ id, category, rule }) => (
@@ -86,7 +93,7 @@ export default function CramSheetPage() {
           <div><span className="font-semibold">Restricted:</span> Artillery, bombing — requires permission when active</div>
           <div><span className="font-semibold">Prohibited:</span> No flight ever (White House, Camp David)</div>
           <div><span className="font-semibold">TFR:</span> Check NOTAMs before every flight (tfr.faa.gov)</div>
-          <div><span className="font-semibold">5 NM ring:</span> Class C inner ring radius</div>
+          <div><span className="font-semibold">Typical Class C core:</span> {TYPICAL_CLASS_C_CORE}</div>
           <div><span className="font-semibold">Class E floor:</span> 700 ft AGL (shaded magenta), 1,200 ft AGL (shaded blue)</div>
         </div>
       </section>
@@ -124,7 +131,7 @@ export default function CramSheetPage() {
             ["Stable air", "Stratus, steady precip, poor vis, smooth ride"],
             ["Unstable air", "Cumulus, showery precip, good vis, rough ride"],
             ["Wind shear", "Sudden change in wind direction/speed — avoid"],
-            ["3-1-1 rule", "3 days, 1 hr of fire, 1 hr of flight. LiPo storage charge"],
+            ["Battery storage", "Follow the manufacturer’s storage charge and temperature guidance"],
             ["IMSAFE", "Illness, Medication, Stress, Alcohol, Fatigue, Emotion — preflight self-check"],
           ].map(([label, value]) => (
             <div key={label}>
@@ -185,18 +192,22 @@ export default function CramSheetPage() {
 
         <h3 className="font-semibold text-sm mt-4 mb-2">Chart Symbols to Know</h3>
         <div className="grid gap-1 text-sm">
-          <div><span className="font-semibold">MEF:</span> Maximum Elevation Figure — bold blue number, 100s of ft MSL, includes 100-200 ft margin</div>
+          <div><span className="font-semibold">MEF:</span> Maximum Elevation Figure — highest terrain or obstacle in the quadrangle with charting allowances, in hundreds of feet MSL</div>
           <div><span className="font-semibold">{CRAM_AIRPORT_SYMBOL_COLORS.label}:</span> {CRAM_AIRPORT_SYMBOL_COLORS.value}</div>
           <div><span className="font-semibold">Obstacle:</span> Man-made &gt; 200 ft AGL. Triangle = &lt;1,000 ft AGL. Taller = taller symbol</div>
           <div><span className="font-semibold">Isogonic line:</span> Dashed magenta — shows magnetic variation</div>
-          <div><span className="font-semibold">Victor airway:</span> V-####, 8 nm wide, 1,200 ft AGL to FL180</div>
+          <div><span className="font-semibold">Victor airway:</span> V followed by the airway number. Normally starts at 1,200 ft AGL and extends up to, but excludes, 18,000 ft MSL.</div>
           <div><span className="font-semibold">AWOS/ASOS:</span> Circle with frequency — automated weather at airport</div>
         </div>
+        <p className="mt-3 text-xs text-muted-foreground print:text-gray-700">
+          Sources: <a className="underline" href="https://www.faa.gov/air_traffic/flight_info/aeronav/digital_products/aero_guide/">FAA Chart Users’ Guide</a>
+          {" · "}<a className="underline" href="https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap5_section_3.html">FAA AIM 5-3</a>
+        </p>
       </section>
 
       {/* Print footer */}
       <div className="hidden print:block border-t border-black pt-3 text-xs text-gray-600">
-        Generated from the free FAA Part 107 Training Platform. Public domain — no copyright.
+        Generated from the free FAA Part 107 Training Platform.
       </div>
     </div>
   );

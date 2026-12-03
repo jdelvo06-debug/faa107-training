@@ -6,6 +6,14 @@ import {
 import {
   ALCOHOL_DRUG_SUMMARY,
   GOVERNED_FACTS,
+  MTR_NUMBERING_SUMMARY,
+  NIGHT_LIGHTING_REQUIREMENT,
+  NIGHT_LIGHTING_SUMMARY,
+  NIGHT_TRAINING_REQUIREMENT,
+  TYPICAL_CLASS_C_CORE,
+  TYPICAL_CLASS_C_SHELF,
+  VLOS_ABILITY_REQUIREMENT,
+  VLOS_WHO_MAINTAINS_IT,
   SAFETY_EVENT_REPORTING_SUMMARY,
   SMALL_UAS_WEIGHT_SUMMARY,
 } from "@/lib/regulatory-sources";
@@ -106,18 +114,18 @@ export const moduleQuestions: QuizQuestion[] = [
     moduleId: "2",
     topic: "Regulations",
     prompt: "What equipment is required for routine Part 107 night operations?",
-    choices: ["Landing gear lights visible for 1 mile", "Anti-collision lighting visible for at least 3 statute miles", "A Mode C transponder", "A visual observer with night vision goggles"],
+    choices: ["Landing gear lights visible for 1 mile", NIGHT_LIGHTING_REQUIREMENT, "A Mode C transponder", "A visual observer with night vision goggles"],
     correctIndex: 1,
-    explanation: "Night operations require anti-collision lighting visible for at least 3 statute miles, with an adequate flash rate."
+    explanation: `${NIGHT_LIGHTING_SUMMARY} ${NIGHT_TRAINING_REQUIREMENT}`
   },
   {
     id: "m2-q6",
     moduleId: "2",
     topic: "Regulations",
-    prompt: "Within how many days must qualifying Part 107 safety events be reported to the FAA?",
-    choices: ["3 days", "5 days", "10 days", "30 days"],
+    prompt: "Within how many calendar days must qualifying Part 107 safety events be reported to the FAA?",
+    choices: ["3 calendar days", "5 calendar days", `${GOVERNED_FACTS.operatingLimitations.safetyEventReportDays} calendar days`, "30 calendar days"],
     correctIndex: 2,
-    explanation: `Qualifying safety events must be reported within ${GOVERNED_FACTS.operatingLimitations.safetyEventReportDays} days.`
+    explanation: SAFETY_EVENT_REPORTING_SUMMARY
   },
   {
     id: "m2-q7",
@@ -178,9 +186,9 @@ export const moduleQuestions: QuizQuestion[] = [
     moduleId: "3",
     topic: "Airspace",
     prompt: "What does a 3-digit Military Training Route number indicate about the route?",
-    choices: ["The route is over water", "Segments are narrower than 4 NM — more confined", "The route is IR only", "The route is VR only"],
+    choices: ["The route is over water", "The route has at least one segment above 1,500 ft AGL", "The route is IR only", "The route is VR only"],
     correctIndex: 1,
-    explanation: "A 3-digit number means route segments are less than 4 NM wide. 4-digit numbers mean segments are 4 NM or wider."
+    explanation: MTR_NUMBERING_SUMMARY
   },
   {
     id: "m4-q1",
@@ -322,9 +330,9 @@ export const moduleQuestions: QuizQuestion[] = [
     moduleId: "7",
     topic: "Operations",
     prompt: "What is the correct pre-takeoff procedure for return-to-home altitude?",
-    choices: ["Set RTH altitude to 100 ft — obstacles don't matter", "Set RTH altitude above all known obstacles in the flight path", "RTH altitude is set automatically — no pilot action needed", "Set RTH altitude to maximum legal altitude of 400 ft"],
+    choices: ["Set RTH altitude to 100 ft — obstacles don't matter", "Verify a return path and RTH altitude that clear obstacles and comply with applicable limits", "RTH altitude is set automatically — no pilot action needed", "Set RTH altitude to maximum legal altitude of 400 ft"],
     correctIndex: 1,
-    explanation: "RTH altitude must be set above all obstacles in the flight path. If set too low, the aircraft will fly into towers, trees, or terrain during return."
+    explanation: "Use the manufacturer’s instructions to verify how the aircraft measures RTH height. The planned return must clear terrain and obstacles while staying within authorization, altitude, and cloud-clearance limits. Replan if those constraints conflict."
   },
   {
     id: "m7-q2",
@@ -333,7 +341,7 @@ export const moduleQuestions: QuizQuestion[] = [
     prompt: "What is the primary hazard of a tailwind on the outbound leg of a drone flight?",
     choices: ["Faster outbound but slower return — battery may not be sufficient to get back", "The drone will fly too slowly", "GPS accuracy is degraded", "Obstacle avoidance is disabled"],
     correctIndex: 0,
-    explanation: "A tailwind outbound means you will cover more distance quickly, but the return leg will face a headwind. Plan your return point at 30-40% battery, not at the halfway point."
+    explanation: "Faster outbound travel can hide how long the return into a headwind will take. Plan from the aircraft’s performance and wind, and leave a landing reserve."
   },
   {
     id: "m7-q3",
@@ -492,10 +500,10 @@ export const moduleQuestions: QuizQuestion[] = [
     id: "m10-q5",
     moduleId: "10",
     topic: "Operations",
-    prompt: "Are formal maintenance logbooks legally required under Part 107?",
-    choices: ["Yes — the FAA requires a specific format", "No — but documentation is your strongest defense in an incident", "Only for aircraft over 25 pounds", "Only for night operations"],
+    prompt: "How do maintenance record requirements differ for Category 4 operations over people?",
+    choices: ["Yes — the FAA requires a specific format", "Category 4 requires maintenance records under § 107.140; ordinary Part 107 operations have no general logbook mandate", "Only for aircraft over 25 pounds", "Only for night operations"],
     correctIndex: 1,
-    explanation: "Part 107 does not mandate a specific logbook format, but documented maintenance and inspections are your best evidence of professional operation if the FAA investigates."
+    explanation: "Keeping maintenance records is good practice. For Category 4, § 107.140 requires maintenance records and compliance with applicable maintenance and inspection requirements."
   },
   {
     id: "m11-q1",
@@ -636,10 +644,10 @@ export const examQuestions: QuizQuestion[] = [
   {
     id: "exam-airspace-3",
     topic: "Airspace",
-    prompt: "Class C airspace has a two-ring structure. What are the dimensions of the inner ring?",
-    choices: ["3 NM radius, surface to 700 AGL", "5 NM radius, surface to 1,200 AGL", "10 NM radius, 1,200 to 4,000 AGL", "4 NM radius, surface to 2,500 AGL"],
+    prompt: "What are the dimensions of the surface core in a typical Class C configuration?",
+    choices: ["3 NM radius, surface to 700 AGL", TYPICAL_CLASS_C_CORE, TYPICAL_CLASS_C_SHELF, "4 NM radius, surface to 2,500 AGL"],
     correctIndex: 1,
-    explanation: "Class C inner ring is 5 NM radius from surface to 1,200 ft AGL. The outer ring is 10 NM from 1,200 to 4,000 AGL."
+    explanation: `Typical core: ${TYPICAL_CLASS_C_CORE}. Typical shelf: ${TYPICAL_CLASS_C_SHELF}. Check the published limits for that airport.`
   },
   {
     id: "exam-airspace-4",
@@ -749,17 +757,17 @@ export const examQuestions: QuizQuestion[] = [
     id: "exam-weather-4",
     topic: "Weather",
     prompt: "A METAR reports SCT015 BKN030. What does this tell a Part 107 pilot?",
-    choices: ["Scattered clouds at 150 ft — no ceiling", "Scattered at 1,500 ft, broken at 3,000 ft — ceiling is 3,000 ft", "Severe clear — no restrictions", "Ceiling at 1,500 ft"],
+    choices: ["Scattered clouds at 150 ft — no ceiling", "Scattered at 1,500 ft AGL, broken at 3,000 ft AGL — ceiling is 3,000 ft AGL", "Severe clear — no restrictions", "Ceiling at 1,500 ft"],
     correctIndex: 1,
-    explanation: "SCT is not a ceiling. BKN030 means broken at 3,000 ft — that is the ceiling. Cloud clearance alone would allow up to 2,500 ft AGL, but the standard 400 ft AGL remains more restrictive."
+    explanation: "BKN030 is a 3,000 ft AGL ceiling. SCT015 is not a ceiling, but clearance still applies to those scattered clouds. In this example the standard limit of 400 ft AGL remains more restrictive than either layer’s vertical clearance limit."
   },
   {
     id: "exam-weather-5",
     topic: "Weather",
     prompt: "A TAF includes 'TEMPO 0608/0610 2SM BR OVC005.' What should a Part 107 pilot do?",
-    choices: ["Fly as planned — it is only temporary", "The 2 SM visibility is below Part 107 minimums during that window — plan around it", "Ignore TAFs entirely", "Only fly at night when visibility doesn't matter"],
+    choices: ["Fly as planned — it is only temporary", "Plan around that window. Visibility is below the Part 107 minimum, and the low cloud base also constrains flight.", "Ignore TAFs entirely", "Only fly at night when visibility doesn't matter"],
     correctIndex: 1,
-    explanation: "TEMPO 0608/0610 means temporary conditions from 08:00 to 10:00 UTC. 2SM visibility violates the 3 SM Part 107 minimum. Don't fly during that window."
+    explanation: "TEMPO 0608/0610 forecasts temporary conditions on the sixth from 08:00 to 10:00 UTC. If those conditions occur at the operating site, 2 SM is below the 3 SM visibility minimum, and a 500 ft AGL cloud base leaves no room for an airborne operation underneath it with the required 500 ft vertical clearance."
   },
   {
     id: "exam-weather-6",
@@ -780,10 +788,10 @@ export const examQuestions: QuizQuestion[] = [
   {
     id: "exam-ops-8",
     topic: "Operations",
-    prompt: "A drone pilot is flying with a 15-knot tailwind on the outbound leg. At what battery percentage should the return be initiated?",
-    choices: ["10% — the drone will make it back easily", "50% — battery usage is symmetrical", "30-40% — to account for the headwind on return", "15% — tailwind return will help"],
+    prompt: "A drone pilot expects an outbound tailwind. How should the pilot decide when to turn back?",
+    choices: ["Base the decision on outbound battery use alone", "Turn around when half the battery is used on every flight", "Budget energy for the headwind return and a landing reserve", "Wait for the low-battery warning before planning the return"],
     correctIndex: 2,
-    explanation: "Tailwind outbound means headwind return. Initiate return at 30-40% battery to ensure sufficient power to fight the wind back."
+    explanation: "Wind, route, and aircraft performance determine the energy needed to return and land with a reserve. No fixed percentage works for every flight. If the expected headwind leaves insufficient reserve, shorten the route or delay the flight."
   },
   {
     id: "exam-ops-9",
@@ -884,26 +892,26 @@ export const examQuestions: QuizQuestion[] = [
   {
     id: "exam-maint-2",
     topic: "Operations",
-    prompt: "After a firmware update, the drone's RTH altitude reset to the factory default of 100 ft. The pilot has a 180 ft tower on the planned route. What should happen?",
-    choices: ["Fly anyway — the drone will detect the tower", "Reset RTH altitude above 180 ft and verify the setting before takeoff", "Disable RTH for this flight", "Call the manufacturer for permission"],
+    prompt: "After a firmware update, the drone's RTH altitude reset to the factory default of 100 ft. The return route crosses a tower 180 ft above the takeoff point. What should happen?",
+    choices: ["Fly anyway — the drone will detect the tower", "Verify a return path that clears the tower and stays within all operating limits before takeoff", "Disable RTH for this flight", "Call the manufacturer for permission"],
     correctIndex: 1,
-    explanation: "Firmware updates can reset critical settings. Always verify RTH altitude after an update. In this case, set RTH above 180 ft to clear the tower."
+    explanation: "Recheck RTH after updates. Account for the aircraft’s height reference, actual terrain and obstacles, and the applicable limits. If the planned return cannot meet them all, change the route or do not launch."
   },
   {
     id: "exam-maint-3",
     topic: "Operations",
     prompt: "During a post-flight inspection, the pilot notices the battery is slightly warmer than usual but not swollen. What is the correct procedure?",
-    choices: ["Immediately charge it for the next flight", "Let it cool to ambient temperature, then inspect again. Note the temperature anomaly in the log.", "Dispose of the battery — any warmth is a failure", "Place it in a LiPo bag and store it in a hot car"],
+    choices: ["Immediately charge it for the next flight", "Let it cool within the manufacturer’s handling limits, then inspect again and record the unusual temperature.", "Dispose of the battery — any warmth is a failure", "Place it in a LiPo bag and store it in a hot car"],
     correctIndex: 1,
     explanation: "A warmer-than-usual battery after flight is worth noting but not necessarily a failure. Let it cool, re-inspect, and log the observation. If the pattern repeats, investigate further."
   },
   {
     id: "exam-maint-4",
     topic: "Operations",
-    prompt: "The FAA investigates an incident involving your drone. The investigator asks for your maintenance records. You have none. What is the likely outcome?",
-    choices: ["No records needed — Part 107 does not require them", "The FAA will assume no maintenance was performed, which weakens your position considerably", "You have 30 days to create retrospective records", "Only flight hours matter, not maintenance"],
+    prompt: "Why should a Part 107 operator keep maintenance records?",
+    choices: ["Records replace a preflight inspection", "Records show what work was done and can reveal recurring issues", "Records permit operation with a known defect", "Only total flight hours matter"],
     correctIndex: 1,
-    explanation: "While Part 107 does not mandate a specific logbook, the absence of any records strongly suggests to the FAA that no systematic inspection or maintenance was conducted. This is not a position you want to be in."
+    explanation: "Records help operators track inspections, repairs, and recurring defects. Category 4 operations over people also have specific maintenance and recordkeeping requirements under § 107.140."
   },
   {
     id: "exam-strat-1",
@@ -919,7 +927,7 @@ export const examQuestions: QuizQuestion[] = [
     prompt: "On the Part 107 exam, a question asks 'Which of the following is NOT a requirement for night operations?' What is the first thing you should do?",
     choices: ["Skim for keywords and guess", "Mentally flip the question: 'What ARE the requirements?' Then cross off those that are requirements.", "Skip the question — NOT questions are too hard", "Read the first answer choice and select it if it sounds right"],
     correctIndex: 1,
-    explanation: "NOT questions trick fast readers. Flip the question mentally: find the three true statements first, then the remaining one must be false — and that is your answer."
+    explanation: "Read the negative wording first. Compare each choice with the actual rule and choose the one that is not a requirement."
   },
   {
     id: "exam-airspace-8",
@@ -1204,10 +1212,10 @@ export const examQuestions: QuizQuestion[] = [
   {
     id: "exam-reg-9",
     topic: "Regulations",
-    prompt: "What is required for routine Part 107 night operations?",
-    choices: ["A medical certificate", "Anti-collision lighting visible for at least 3 statute miles", "An instrument rating", "A visual observer with night vision goggles"],
+    prompt: "What lighting does § 107.29 require for routine Part 107 night operations?",
+    choices: ["A medical certificate", NIGHT_LIGHTING_REQUIREMENT, "An instrument rating", "A visual observer with night vision goggles"],
     correctIndex: 1,
-    explanation: "Routine night operations require anti-collision lighting visible for at least 3 statute miles and with a flash rate sufficient to avoid collision."
+    explanation: `${NIGHT_LIGHTING_SUMMARY} ${NIGHT_TRAINING_REQUIREMENT}`
   },
   {
     id: "exam-reg-10",
@@ -1237,9 +1245,9 @@ export const examQuestions: QuizQuestion[] = [
     id: "exam-reg-13",
     topic: "Regulations",
     prompt: "What does Part 107 require for visual line of sight?",
-    choices: ["The aircraft must be visible to the remote PIC or visual observer without vision aids other than corrective lenses", "The aircraft may be tracked only on a map display", "Binoculars may be used as the primary viewing method", "VLOS is required only in controlled airspace"],
+    choices: [VLOS_ABILITY_REQUIREMENT, "The aircraft may be tracked only on a map display", "Binoculars may be used as the primary viewing method", "VLOS is required only in controlled airspace"],
     correctIndex: 0,
-    explanation: "Part 107 requires visual line of sight using unaided vision, except for corrective lenses. Displays do not replace VLOS."
+    explanation: `${VLOS_ABILITY_REQUIREMENT} ${VLOS_WHO_MAINTAINS_IT}`
   },
   {
     id: "exam-reg-14",

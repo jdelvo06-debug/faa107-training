@@ -1,6 +1,6 @@
 import { flashcards } from "@/lib/flashcards";
 import { courseModuleMetadata as modules } from "@/lib/course-metadata";
-import type { ProgressState, TopicArea } from "@/lib/types";
+import type { Flashcard, ProgressState, TopicArea } from "@/lib/types";
 
 export function getModuleCompletion(moduleId: string, progress: ProgressState) {
   const courseModule = modules.find((item) => item.id === moduleId);
@@ -45,11 +45,16 @@ export function getWeakAreas(progress: ProgressState) {
     .slice(0, 3);
 }
 
-export function getFlashcardTotals(progress: ProgressState) {
-  const known = Object.values(progress.flashcards).reduce((total, deck) => total + deck.known.length, 0);
-  const unknown = Object.values(progress.flashcards).reduce((total, deck) => total + deck.unknown.length, 0);
+export function getFlashcardTotals(progress: ProgressState, cards: readonly Flashcard[] = flashcards) {
+  let known = 0;
+  let unknown = 0;
+  for (const card of cards) {
+    const deck = progress.flashcards[card.moduleId];
+    if (deck?.known.includes(card.id)) known += 1;
+    else if (deck?.unknown.includes(card.id)) unknown += 1;
+  }
   return {
-    total: flashcards.length,
+    total: cards.length,
     reviewed: known + unknown,
     known,
     unknown

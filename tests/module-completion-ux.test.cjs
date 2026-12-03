@@ -156,7 +156,7 @@ function renderSlideViewer({ slideCount, initialIndex = 0, moduleProgress }) {
     ...React,
     useState: (initialValue) => {
       useStateCall += 1;
-      return [useStateCall === 1 ? initialIndex : initialValue, () => {}];
+      return [useStateCall === 1 ? initialIndex : useStateCall === 3 ? "anonymous:1" : initialValue, () => {}];
     },
   };
   const omitMotionProps = ({ custom, initial, animate, exit, transition, ...props }) => props;
@@ -188,6 +188,7 @@ function renderSlideViewer({ slideCount, initialIndex = 0, moduleProgress }) {
         useReducedMotion: () => true,
       };
     }
+    if (specifier === "@/components/auth-provider") return { useAuth: () => ({ user: null, loading: false, progressSync: { status: "idle", userId: null } }) };
     if (specifier === "@/components/ui/badge") return { Badge: ui.Badge };
     if (specifier === "@/components/ui/button") return { Button: ui.Button };
     if (specifier === "@/components/ui/card") return { Card: ui.Card, CardContent: ui.CardContent };
@@ -308,6 +309,10 @@ test("visiting every slide still records local module completion", () => {
         if (specifier === "@/lib/exam-session") {
           return { restoreActiveExamSession: () => null };
         }
+        if (specifier === "@/lib/progress-merge") {
+          return { recoverLegacyFlashcardReviews: () => null, normalizeFlashcardReviews: () => ({}) };
+        }
+        if (specifier === "@/lib/progress-cache") return { readGuestExamResetId: () => null };
         throw new Error(`Unexpected dependency: ${specifier}`);
       },
     );

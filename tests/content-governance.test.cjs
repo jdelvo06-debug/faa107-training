@@ -79,6 +79,56 @@ function slideById(id) {
   return slide;
 }
 
+function flashcardById(id) {
+  const { flashcards } = loadTypeScriptModule("lib/flashcards");
+  const card = flashcards.find((candidate) => candidate.id === id);
+  assert.ok(card, `Expected flashcard ${id} to exist`);
+  return card;
+}
+
+test("route numbering and Class C answer keys match the FAA AIM across lessons and cards", () => {
+  const mtrAnswer = questionById("m3-q5");
+  assert.match(mtrAnswer.choices[mtrAnswer.correctIndex], /at least one segment above 1,500 ft AGL/i);
+  for (const content of [JSON.stringify(slideById("m3-8")), mtrAnswer.explanation, flashcardById("fc-3-mtr").back]) {
+    assert.match(content, /four digits[^.]*no segment above 1,500 ft AGL/i);
+    assert.match(content, /three digits[^.]*at least one segment above 1,500 ft AGL/i);
+    assert.doesNotMatch(content, /4 NM|route.*width.*tell/i);
+  }
+
+  const classCAnswer = questionById("exam-airspace-3");
+  for (const content of [JSON.stringify(slideById("m3-3")), classCAnswer.choices[classCAnswer.correctIndex], flashcardById("fc-3-classc").back]) {
+    assert.match(content, /5 NM radius, surface to 4,000 ft above airport elevation/i);
+  }
+  assert.match(JSON.stringify(slideById("m5-5")), /approaches from the east/i);
+  assert.match(JSON.stringify(slideById("m4-7")), /soft-surfaced runway or a hard-surfaced runway shorter than 1,500 ft/i);
+});
+
+test("safety reporting distinguishes a repair from a total loss and uses calendar days", () => {
+  const { SAFETY_EVENT_REPORTING_SUMMARY } = loadTypeScriptModule("lib/regulatory-sources");
+  assert.match(SAFETY_EVENT_REPORTING_SUMMARY, /10 calendar days/i);
+  assert.match(SAFETY_EVENT_REPORTING_SUMMARY, /repair costs \(materials and labor\) are \$500 or less/i);
+  assert.match(SAFETY_EVENT_REPORTING_SUMMARY, /fair market value is \$500 or less in the event of total loss/i);
+  assert.doesNotMatch(JSON.stringify(slideById("m2-9")), /repair cost or fair.market value exceeds/i);
+  const deadline = questionById("m2-q6");
+  assert.equal(deadline.choices[deadline.correctIndex], "10 calendar days");
+  assert.equal(deadline.explanation, SAFETY_EVENT_REPORTING_SUMMARY);
+});
+
+test("return planning and other corrected safety questions retain a supported best answer", () => {
+  const windExam = questionById("exam-ops-8");
+  assert.match(windExam.choices[windExam.correctIndex], /headwind return.*landing reserve/i);
+  for (const content of [JSON.stringify(slideById("m7-3")), questionById("m7-q2").explanation, windExam.explanation, flashcardById("fc-7-tailwind-risk").back]) {
+    assert.match(content, /reserve/i);
+    assert.doesNotMatch(content, /30[-–]40%/);
+  }
+  assert.doesNotMatch(JSON.stringify(slideById("m9-5")), /breathe into a paper bag/i);
+  const vlos = questionById("exam-reg-13");
+  assert.match(vlos.choices[vlos.correctIndex], /remote PIC, person at the controls, and any visual observer/i);
+  const maintenance = questionById("exam-maint-4");
+  assert.match(maintenance.choices[maintenance.correctIndex], /show what work was done/i);
+  assert.match(maintenance.explanation, /Category 4.*§ 107\.140/i);
+});
+
 function valueAtPath(value, dottedPath) {
   return dottedPath
     .split(".")

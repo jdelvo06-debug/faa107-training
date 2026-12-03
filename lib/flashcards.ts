@@ -3,6 +3,11 @@ import { ACS_TOPIC_WEIGHTS } from "@/lib/acs-weights";
 import {
   ALCOHOL_DRUG_SUMMARY,
   GOVERNED_FACTS,
+  MTR_NUMBERING_SUMMARY,
+  NIGHT_LIGHTING_SUMMARY,
+  NIGHT_TRAINING_REQUIREMENT,
+  TYPICAL_CLASS_C_CORE,
+  TYPICAL_CLASS_C_SHELF,
   STANDARD_ALTITUDE_LIMIT_SUMMARY,
   STANDARD_SPEED_LIMIT_SUMMARY,
 } from "@/lib/regulatory-sources";
@@ -68,8 +73,8 @@ export const flashcards: Flashcard[] = [
     id: "fc-2-night",
     moduleId: "2",
     topic: "Regulations",
-    front: "Night lighting",
-    back: "Anti-collision lighting visible for at least 3 statute miles."
+    front: "Night and civil twilight requirements",
+    back: `${NIGHT_TRAINING_REQUIREMENT} ${NIGHT_LIGHTING_SUMMARY}`
   },
   {
     id: "fc-2-waiver",
@@ -97,7 +102,7 @@ export const flashcards: Flashcard[] = [
     moduleId: "3",
     topic: "Airspace",
     front: "Class C airspace",
-    back: "Two-ring structure around mid-size airports: inner ring 5 NM surface-to-1,200 AGL, outer ring 10 NM 1,200-to-4,000 AGL. Authorization required."
+    back: `Typical core: ${TYPICAL_CLASS_C_CORE}. Typical shelf: ${TYPICAL_CLASS_C_SHELF}. Confirm charted limits. Part 107 authorization is required.`
   },
   {
     id: "fc-3-surface-e",
@@ -118,7 +123,7 @@ export const flashcards: Flashcard[] = [
     moduleId: "3",
     topic: "Airspace",
     front: "MTR (Military Training Route)",
-    back: "Low-altitude high-speed military training corridor. VR = visual, IR = instrument. 3-digit = narrow (<4 NM). Manned military traffic has priority."
+    back: `Military training corridor. VR = VFR, IR = IFR. ${MTR_NUMBERING_SUMMARY} Yield right of way to other aircraft.`
   },
   {
     id: "fc-3-tfr",
@@ -258,7 +263,7 @@ export const flashcards: Flashcard[] = [
     moduleId: "7",
     topic: "Operations",
     front: "RTH altitude setting",
-    back: "Must be set above all known obstacles in the flight path before takeoff. If set too low, the aircraft WILL collide with obstacles during return."
+    back: "Verify the return path clears terrain and obstacles and meets authorization, altitude, and cloud-clearance limits. Check the aircraft’s RTH height reference. Replan if no compliant path exists."
   },
   {
     id: "fc-7-battery-storage",
@@ -293,7 +298,7 @@ export const flashcards: Flashcard[] = [
     moduleId: "7",
     topic: "Operations",
     front: "Tailwind outbound risk",
-    back: "Fast outbound = slow return against headwind. Plan return at 30-40% battery, not halfway. You may not have enough battery to get back."
+    back: "A tailwind outbound can mean a slower return into a headwind. Use aircraft performance and actual winds to budget a landing reserve. There is no universal battery percentage for turning back."
   },
   {
     id: "fc-8-decide",

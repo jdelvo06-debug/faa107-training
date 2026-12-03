@@ -40,7 +40,7 @@ export interface ProgressSyncCoordinator {
   authChanged(user: User | null): Promise<void>;
   authTokenChanged(token: string): Promise<void>;
   localWrite(): void;
-  reset(): Promise<void>;
+  reset(expectedUserId?: string): Promise<void>;
   flush(reason: "debounce" | "online" | "foreground" | "visibility" | "pagehide"): Promise<void>;
   subscribe(listener: (snapshot: ProgressSyncSnapshot) => void): () => void;
   dispose(): void;
@@ -58,6 +58,7 @@ export interface ProgressSyncDependencies {
   clearTimeout?: (timer: ReturnType<typeof setTimeout>) => void;
   setProgressOwner: (userId: string | null) => void;
   notifyProgress?: () => void;
+  clearExamDraft?: (userId: string, resetEpoch: string) => void;
 }
 
 type OwnerContext = { userId: string; epoch: number };
@@ -124,6 +125,8 @@ export function createProgressSyncCoordinator(dependencies: ProgressSyncDependen
     context: OwnerContext;
     base: ProgressState;
     proposed: ProgressState;
+    resetEpoch: string | null;
+    resetGeneration: string | null;
   } | null = null;
   let disposed = false;
 
@@ -529,9 +532,17 @@ export function createProgressSyncCoordinator(dependencies: ProgressSyncDependen
       ? transitionWrite
       : null;
     if (transition) {
+      const examScopeChanged = (transition.resetEpoch ?? "0") !== fetched.row.resetEpoch
+        || (transition.resetGeneration !== null && transition.resetGeneration !== fetched.row.resetGeneration);
+      // A restored timer can finish while startup is still checking for an account reset.
+      const proposed = examScopeChanged ? {
+        ...transition.proposed,
+        examAttempts: [],
+        recentActivity: transition.proposed.recentActivity.filter((item) => item.href !== "/exam/results"),
+      } : transition.proposed;
       merged = applyProgressDelta(
         merged,
-        deriveProgressDelta(transition.base, transition.proposed, now()),
+        deriveProgressDelta(transition.base, proposed, now()),
         now(),
       );
     }
@@ -561,6 +572,7 @@ export function createProgressSyncCoordinator(dependencies: ProgressSyncDependen
       pendingCommit = null;
       blockedContext = null;
       resetBackoff();
+      dependencies.clearExamDraft?.(context.userId, response.resetEpoch);
       adopt(context, response);
       publish(context, "synced", null);
     } catch (error) {
@@ -619,7 +631,13 @@ export function createProgressSyncCoordinator(dependencies: ProgressSyncDependen
         ? selectedCache.envelope.progress
         : canonicalEmptyProgress;
       transitionWrite = nextUserId
-        ? { context: { userId: nextUserId, epoch }, base: transitionBase, proposed: transitionBase }
+        ? {
+            context: { userId: nextUserId, epoch },
+            base: transitionBase,
+            proposed: transitionBase,
+            resetEpoch: null,
+            resetGeneration: null,
+          }
         : null;
       return enqueue(async () => {
         if (disposed || epoch !== sessionEpoch || desiredUserId !== nextUserId) return;
@@ -658,7 +676,12 @@ export function createProgressSyncCoordinator(dependencies: ProgressSyncDependen
       if (transitionWrite
         && transitionWrite.context.userId === context.userId
         && transitionWrite.context.epoch === context.epoch) {
-        transitionWrite = { ...transitionWrite, proposed: cached.envelope.progress };
+        transitionWrite = {
+          ...transitionWrite,
+          proposed: cached.envelope.progress,
+          resetEpoch: cached.envelope.resetEpoch,
+          resetGeneration: cached.envelope.resetGeneration,
+        };
       }
       writeUnsyncedMarker(dependencies.storage, context.userId, {
         dirty: true,
@@ -679,13 +702,18 @@ export function createProgressSyncCoordinator(dependencies: ProgressSyncDependen
       }, 750);
     },
 
-    reset() {
+    reset(expectedUserId) {
       const context = activeUserId ? { userId: activeUserId, epoch: sessionEpoch } : null;
-      if (!context) return Promise.resolve();
+      if (!context || (expectedUserId !== undefined && expectedUserId !== context.userId)) {
+        return Promise.reject(new Error("The active account changed. Please try again."));
+      }
       blockedContext = null;
       const operationId = pendingResetOperationId ?? randomUuid();
       pendingResetOperationId = operationId;
-      return enqueue(() => performReset(context, operationId));
+      return enqueue(() => {
+        if (!current(context)) throw new Error("The active account changed. Please try again.");
+        return performReset(context, operationId);
+      });
     },
 
     flush,
