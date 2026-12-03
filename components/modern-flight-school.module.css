@@ -107,6 +107,12 @@
 .primaryAction:hover { background: var(--flight-coral-dark); }
 .secondaryAction { border: 1.5px solid var(--flight-blue); background: rgba(255, 255, 255, 0.68); color: #165d91; }
 .primaryAction svg, .secondaryAction svg { width: 20px; height: 20px; }
+.heroSupport { margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--flight-line); }
+.heroSupport h2 { margin: 0 0 8px; color: var(--flight-muted); font-size: 14px; font-weight: 700; }
+.heroSupportLinks { display: flex; flex-wrap: wrap; gap: 8px; }
+.heroSupportLinks a { min-height: 44px; padding: 6px 12px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--flight-line); border-radius: 8px; color: var(--flight-blue); font-size: 13px; font-weight: 700; }
+.heroSupportLinks a:hover { background: var(--flight-sky); }
+.heroSupportLinks svg { width: 15px; height: 15px; flex: none; }
 .heroImageWrap { position: relative; min-height: 570px; overflow: hidden; }
 .heroImageWrap::before { content: ""; position: absolute; z-index: 1; inset: 0 auto 0 0; width: 64px; background: rgba(255, 253, 248, 0.58); box-shadow: 28px 0 42px rgba(255, 253, 248, 0.68); }
 .heroImage { object-fit: cover; object-position: 60% center; }

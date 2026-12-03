@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, BookOpen, CheckSquare2, Clock3, Layers3, RotateCw, Target } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BookOpen, CheckSquare2, Clock3, Layers3, RotateCw, Target } from "lucide-react";
 import { courseModuleMetadata as modules } from "@/lib/course-metadata";
 import heroImage from "@/app/design-lab/assets/modern-flight-school-hero.png";
 import styles from "@/components/modern-flight-school.module.css";
@@ -33,6 +33,19 @@ export default function LandingPage() {
             <Link href="/modules/1" className={styles.primaryAction}>Start learning <ArrowRight aria-hidden="true" /></Link>
             <Link href="/dashboard" className={styles.secondaryAction}>View dashboard <ArrowRight aria-hidden="true" /></Link>
           </div>
+          <section className={styles.heroSupport} aria-labelledby="course-support-title">
+            <h2 id="course-support-title">Support this free course</h2>
+            <div className={styles.heroSupportLinks}>
+              <a href="https://buy.stripe.com/3cI7sN96vbQef1ydIA3AY00" target="_blank" rel="noopener noreferrer">
+                One-time tip on Stripe <ArrowUpRight aria-hidden="true" />
+                <span className={styles.srOnly}> (opens in a new tab)</span>
+              </a>
+              <a href="https://www.patreon.com/cw/drone_wire/membership" target="_blank" rel="noopener noreferrer">
+                Support monthly on Patreon <ArrowUpRight aria-hidden="true" />
+                <span className={styles.srOnly}> (opens in a new tab)</span>
+              </a>
+            </div>
+          </section>
         </div>
         <div className={styles.heroImageWrap}>
           <Image
