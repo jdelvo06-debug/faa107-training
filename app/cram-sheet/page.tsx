@@ -5,6 +5,7 @@ import {
   CRAM_AIRPORT_SYMBOL_COLORS,
   CRAM_AIRSPACE_ROWS,
   CRAM_LOADING_PERFORMANCE,
+  CRAM_MOVING_VEHICLES,
   CRAM_OPERATING_LIMITS,
   CRAM_OPERATIONS_OVER_PEOPLE,
   CRAM_TEST_FORMAT,
@@ -54,6 +55,8 @@ export default function CramSheetPage() {
           Sources: <a className="underline" href={OFFICIAL_REGULATORY_SOURCES.safetyEventReporting.url}>14 CFR § 107.9</a>
           {" · "}<a className="underline" href={OFFICIAL_REGULATORY_SOURCES.inFlightEmergency.url}>14 CFR § 107.21</a>
           {" · "}<a className="underline" href="https://www.ecfr.gov/current/title-14/part-107/section-107.29">14 CFR § 107.29</a>
+          {" · "}<a className="underline" href={OFFICIAL_REGULATORY_SOURCES.remoteIdGuide.url}>FAA Remote ID</a>
+          {" · "}<a className="underline" href={OFFICIAL_REGULATORY_SOURCES.remoteIdAlternatives.url}>14 CFR § 89.115</a>
         </p>
         <h3 className="font-semibold text-sm mt-5 mb-2">Operations Over People — Category Snapshot</h3>
         <div className="grid gap-2 text-xs">
@@ -64,8 +67,21 @@ export default function CramSheetPage() {
             </div>
           ))}
         </div>
+        <h3 className="font-semibold text-sm mt-5 mb-2">Moving-Vehicle Rules</h3>
+        <div className="grid gap-2 text-xs">
+          {CRAM_MOVING_VEHICLES.map(({ label, value }) => (
+            <div key={label}>
+              <span className="font-semibold">{label}:</span>{" "}
+              <span className="text-muted-foreground print:text-gray-700">{value}</span>
+            </div>
+          ))}
+        </div>
         <p className="mt-3 text-xs text-muted-foreground print:text-gray-700">
-          Source: <a className="underline" href={OFFICIAL_REGULATORY_SOURCES.operationsOverPeople.url}>FAA Operations Over People</a>
+          Sources: <a className="underline" href={OFFICIAL_REGULATORY_SOURCES.operationsOverPeople.url}>FAA Operations Over People</a>
+          {" · "}<a className="underline" href={OFFICIAL_REGULATORY_SOURCES.overHumanBeings.url}>14 CFR § 107.39</a>
+          {" · "}<a className="underline" href={OFFICIAL_REGULATORY_SOURCES.movingVehicleOperations.url}>14 CFR § 107.145</a>
+          {" · "}<a className="underline" href={OFFICIAL_REGULATORY_SOURCES.operatingFromMovingVehicles.url}>14 CFR § 107.25</a>
+          {" · "}<a className="underline" href={OFFICIAL_REGULATORY_SOURCES.waiverEligibility.url}>14 CFR § 107.205</a>
         </p>
       </section>
 

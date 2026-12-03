@@ -49,7 +49,8 @@ Each registry record assigns two roles:
 | `part-107-registration` | Part 107 registration | 2026-07-14 | Quarterly and before curriculum release | Registration rule, DroneZone fee, term, eligibility, or category change |
 | `part-107-alcohol-drug-restrictions` | Alcohol and drug restrictions | 2026-07-14 | Quarterly and before curriculum release | Amendment to 14 CFR §§ 107.27 or 91.17 |
 | `part-107-recency-certificate-terminology` | Certificate status and aeronautical knowledge recency | 2026-07-14 | Quarterly and before curriculum release | § 107.65, FAA course-code, eligibility-path, or certificate-status change |
-| `part-107-operations-over-people` | Operations-over-people categories | 2026-07-14 | Quarterly and before curriculum release | Part 107 Subpart D, declaration, category, Remote ID, or assembly guidance change |
+| `part-107-operations-over-people` | Operations over people and moving vehicles, and operation from moving vehicles | 2026-12-03 | Quarterly and before curriculum release | §§ 107.25 or 107.39, Part 107 Subpart D, or new FAA guidance |
+| `faa-part-89-remote-identification` | Remote ID applicability, compliance paths, and broadcast loss | 2026-12-03 | Quarterly and before curriculum release | Part 89, registration, or FAA Remote ID guidance changes |
 | `part-107-airspace-weather-minimums` | Controlled airspace, chart symbols, visibility, and cloud clearance | 2026-07-14 | Quarterly, at each chart-guide edition, and before curriculum release | §§ 107.41/107.51 change, JO 7210.3 change, or new Chart User's Guide |
 | `faa-uas-acs-weighting` | FAA UAS ACS edition and percentage ranges | 2026-07-14 | Quarterly and before exam-content release | New UAS ACS edition or test-format/range change |
 

@@ -86,6 +86,49 @@ function flashcardById(id) {
   return card;
 }
 
+test("Module 2 teaches and assesses Part 89 and moving-vehicle rules across study materials", () => {
+  const { GOVERNED_FACTS, OFFICIAL_REGULATORY_SOURCES } = loadTypeScriptModule("lib/regulatory-sources");
+  const { CRAM_OPERATING_LIMITS, CRAM_MOVING_VEHICLES, CRAM_OPERATIONS_OVER_PEOPLE } = loadTypeScriptModule("lib/cram-sheet-data");
+  const remoteSlide = slideById("m2-10");
+  const vehicleSlide = slideById("m2-8");
+  const remoteText = JSON.stringify(remoteSlide.blocks);
+  const vehicleText = JSON.stringify(vehicleSlide.blocks);
+  const { remoteId, operationsOverPeople } = GOVERNED_FACTS;
+  assert.match(remoteText, /249 g/);
+  assert.match(remoteText, /drone and the person at the controls stay within the FRIA/i);
+  assert.match(remoteText, /takeoff location/i);
+  assert.match(vehicleText, /public road/i);
+  assert.match(vehicleText, /stationary vehicle.*reasonable protection/i);
+  assert.match(vehicleText, /§ 107\.25/);
+  assert.match(vehicleText, /cannot waive § 107\.25 to authorize that paid carriage/);
+  assert.match(vehicleText, /Standard Remote ID.*compliant broadcast module.*FRIA does not meet the broadcast requirement/);
+  assert.ok(remoteText.includes(operationsOverPeople.assemblyFriaLimit));
+  assert.ok(CRAM_OPERATING_LIMITS.find(({ id }) => id === "remote-id-visual-contact").value.includes(operationsOverPeople.assemblyFriaLimit));
+  for (const number of [1, 2, 4]) {
+    assert.ok(CRAM_OPERATIONS_OVER_PEOPLE.find(({ id }) => id === `category-${number}`).rule.includes(operationsOverPeople.assemblyRemoteId));
+  }
+  assert.ok(remoteSlide.sources.some(({ href }) => href === OFFICIAL_REGULATORY_SOURCES.remoteIdAlternatives.url));
+  assert.ok(vehicleSlide.sources.some(({ href }) => href === OFFICIAL_REGULATORY_SOURCES.movingVehicleOperations.url));
+  assert.ok(flashcardById("fc-2-remote-id").back.includes(remoteId.compliancePaths));
+  assert.ok(CRAM_OPERATING_LIMITS.find(({ id }) => id === "remote-id").value.includes(remoteId.compliancePaths));
+  assert.ok(flashcardById("fc-2-remote-id-vlos").back.includes(remoteId.fria));
+  assert.ok(flashcardById("fc-2-moving-vehicles").back.includes(operationsOverPeople.movingVehicleCategories1To3));
+  assert.ok(CRAM_MOVING_VEHICLES.some(({ value }) => value === operationsOverPeople.movingVehicleCategory4));
+
+  for (const [id, correctAnswer] of [
+    ["m2-q9", /register.*meet Remote ID/i],
+    ["m2-q10", /both.*within.*see the drone/i],
+    ["m2-q11", /person at the controls.*see the drone throughout/i],
+    ["m2-q12", /no.*sustained flight/i],
+    ["exam-reg-17", /within or over.*occupants are on notice/i],
+    ["exam-reg-18", /complies with.*operating limitations.*must not prohibit/i],
+    ["exam-reg-19", /land as soon as practicable/i],
+  ]) {
+    const question = questionById(id);
+    assert.match(question.choices[question.correctIndex], correctAnswer);
+  }
+});
+
 test("Module 7 teaches and assesses loading, performance data, and emergency deviations", () => {
   const { GOVERNED_FACTS, OFFICIAL_REGULATORY_SOURCES } = loadTypeScriptModule("lib/regulatory-sources");
   const { CRAM_OPERATING_LIMITS, CRAM_LOADING_PERFORMANCE } = loadTypeScriptModule("lib/cram-sheet-data");
@@ -123,18 +166,20 @@ test("Module 7 teaches and assesses loading, performance data, and emergency dev
   }
 });
 
-test("the Module 7 migration accepts the lesson’s new reviews and assessment IDs", () => {
+test("current database validators match Module 2 and 7 review and assessment IDs", () => {
   const { moduleQuestions, examQuestions } = loadTypeScriptModule("lib/questions");
   const { flashcards } = loadTypeScriptModule("lib/flashcards");
   const directory = path.join(root, "supabase/migrations");
-  const filename = fs.readdirSync(directory).find((name) => name.endsWith("_module_7_loading_emergency_coverage.sql"));
-  assert.ok(filename, "Missing Module 7 progress migration");
+  const filename = fs.readdirSync(directory).find((name) => name.endsWith("_module_2_remote_id_moving_vehicles.sql"));
+  assert.ok(filename, "Missing Module 2 progress migration");
   const sql = fs.readFileSync(path.join(directory, filename), "utf8");
 
-  const quizCount = Number(sql.match(/when '7' then (\d+)/)[1]);
-  assert.equal(quizCount, moduleQuestions.filter(({ moduleId }) => moduleId === "7").length);
-  const cardIds = sql.match(/when '7' then array\[(.+)\]/)[1].match(/fc-[\w-]+/g);
-  assert.deepEqual(cardIds, flashcards.filter(({ moduleId }) => moduleId === "7").map(({ id }) => id));
+  for (const module of ["2", "7"]) {
+    const quizCount = Number(sql.match(new RegExp(`when '${module}' then (\\d+)`))[1]);
+    assert.equal(quizCount, moduleQuestions.filter(({ moduleId }) => moduleId === module).length);
+    const cardIds = sql.match(new RegExp(`when '${module}' then array\\[(.+)\\]`))[1].match(/fc-[\w-]+/g);
+    assert.deepEqual(cardIds, flashcards.filter(({ moduleId }) => moduleId === module).map(({ id }) => id));
+  }
   for (const topic of ["performance", "reg"]) {
     const max = Number(sql.match(new RegExp(`when '${topic}' then (\\d+)`))[1]);
     const bank = examQuestions.filter(({ id }) => id.startsWith(`exam-${topic}-`));
@@ -225,6 +270,7 @@ test(
       "alcohol-drug-restrictions",
       "recurrent-training-certificate-terminology",
       "operations-over-people",
+      "remote-id",
       "airspace-weather-minimums",
       "faa-acs-weighting",
     ];

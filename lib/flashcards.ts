@@ -87,8 +87,22 @@ export const flashcards: Flashcard[] = [
     id: "fc-2-remote-id",
     moduleId: "2",
     topic: "Regulations",
-    front: "Remote ID",
-    back: "Drone identification and location information broadcast while in flight."
+    front: "How can a Part 107 flight comply with Remote ID?",
+    back: `${GOVERNED_FACTS.remoteId.registration} ${GOVERNED_FACTS.remoteId.compliancePaths}`
+  },
+  {
+    id: "fc-2-remote-id-vlos",
+    moduleId: "2",
+    topic: "Regulations",
+    front: "Who must see the drone when using a broadcast module or flying without Remote ID equipment in a FRIA?",
+    back: `${GOVERNED_FACTS.remoteId.module} ${GOVERNED_FACTS.remoteId.fria}`
+  },
+  {
+    id: "fc-2-moving-vehicles",
+    moduleId: "2",
+    topic: "Regulations",
+    front: "What must you check before flying over an occupied moving vehicle?",
+    back: `${GOVERNED_FACTS.operationsOverPeople.movingVehicleCategories1To3} ${GOVERNED_FACTS.operationsOverPeople.movingVehicleCategory4}`
   },
   {
     id: "fc-3-classb",

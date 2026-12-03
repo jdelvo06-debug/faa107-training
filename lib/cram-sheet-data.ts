@@ -71,11 +71,23 @@ export const CRAM_OPERATING_LIMITS = [
   {
     id: "remote-id",
     label: "Remote ID",
-    value: "Required for most operations",
+    value: `${GOVERNED_FACTS.remoteId.registration} ${GOVERNED_FACTS.remoteId.compliancePaths}`,
+  },
+  {
+    id: "remote-id-visual-contact",
+    label: "Module and FRIA limits",
+    value: `${GOVERNED_FACTS.remoteId.module} ${GOVERNED_FACTS.remoteId.fria} ${GOVERNED_FACTS.operationsOverPeople.assemblyFriaLimit}`,
   },
 ] as const;
 
 export const CRAM_OPERATIONS_OVER_PEOPLE = OPERATIONS_OVER_PEOPLE_SUMMARIES;
+
+export const CRAM_MOVING_VEHICLES = [
+  { label: "Flight over people", value: GOVERNED_FACTS.operationsOverPeople.generalRule },
+  { label: "Categories 1–3", value: GOVERNED_FACTS.operationsOverPeople.movingVehicleCategories1To3 },
+  { label: "Category 4", value: GOVERNED_FACTS.operationsOverPeople.movingVehicleCategory4 },
+  { label: "Operating from a moving vehicle", value: GOVERNED_FACTS.operationsOverPeople.operatingFromVehicle },
+] as const;
 
 export const CRAM_LOADING_PERFORMANCE = [
   { label: "Loading and balance", value: GOVERNED_FACTS.loadingPerformance.balance },

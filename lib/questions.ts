@@ -146,6 +146,42 @@ export const moduleQuestions: QuizQuestion[] = [
     explanation: GOVERNED_FACTS.airspaceWeather.authorizationSummary
   },
   {
+    id: "m2-q9",
+    moduleId: "2",
+    topic: "Regulations",
+    prompt: "You plan to use a 249 g drone for a Part 107 roof inspection. What does the drone’s weight change about registration and Remote ID?",
+    choices: ["The drone is exempt from both requirements", "Register it under Part 107 and meet Remote ID requirements", "Register it only if you attach a broadcast module"],
+    correctIndex: 1,
+    explanation: `${GOVERNED_FACTS.remoteId.registration} The low-weight registration exception applies to qualifying recreational flights.`
+  },
+  {
+    id: "m2-q10",
+    moduleId: "2",
+    topic: "Regulations",
+    prompt: "A pilot plans to fly a registered drone without Remote ID equipment at a FRIA. Where must the person at the controls and the aircraft be?",
+    choices: ["Both must stay within the FRIA, and the person at the controls must be able to see the drone throughout", "Only the person at the controls must stay within the FRIA", "Only the drone must stay within the FRIA, and the pilot may fly from outside its boundary"],
+    correctIndex: 0,
+    explanation: GOVERNED_FACTS.remoteId.fria
+  },
+  {
+    id: "m2-q11",
+    moduleId: "2",
+    topic: "Regulations",
+    prompt: "A drone uses a Remote ID broadcast module under § 89.115 and has no FAA authorization to deviate. What visual contact does Part 89 require?",
+    choices: ["Telemetry is enough as long as the module is broadcasting", "Only a visual observer needs to see the drone when the person at the controls cannot", "The person at the controls must be able to see the drone throughout the operation"],
+    correctIndex: 2,
+    explanation: GOVERNED_FACTS.remoteId.module
+  },
+  {
+    id: "m2-q12",
+    moduleId: "2",
+    topic: "Regulations",
+    prompt: "A remote pilot wants to fly a Category 2 drone directly above occupied cars and follow them along a public road. Does § 107.145 allow this without a waiver?",
+    choices: ["Yes, as long as the drone is below 400 ft AGL", "No, following the cars would be sustained flight over moving vehicles outside a closed or restricted-access site", "Yes, because the vehicles have roofs"],
+    correctIndex: 1,
+    explanation: GOVERNED_FACTS.operationsOverPeople.movingVehicleCategories1To3
+  },
+  {
     id: "m3-q1",
     moduleId: "3",
     topic: "Airspace",
@@ -1298,6 +1334,30 @@ export const examQuestions: QuizQuestion[] = [
     choices: ["Within 10 calendar days after every deviation", "If the FAA Administrator requests it", "Only if the operation took place in controlled airspace"],
     correctIndex: 1,
     explanation: `${GOVERNED_FACTS.inFlightEmergency.report} The safety-event reporting requirements in § 107.9 are separate.`
+  },
+  {
+    id: "exam-reg-17",
+    topic: "Regulations",
+    prompt: "At a restricted-access test track, a Category 2 operation will maintain flight over people inside moving cars. In addition to meeting the category rules, what must the pilot ensure under § 107.145?",
+    choices: ["The drone remains within or over the site throughout the operation and all moving-vehicle occupants are on notice of possible overflight", "The drivers are notified, and the drone may continue following the cars outside the site", "The cars have roofs, and only the site owner is notified"],
+    correctIndex: 0,
+    explanation: GOVERNED_FACTS.operationsOverPeople.movingVehicleCategories1To3
+  },
+  {
+    id: "exam-reg-18",
+    topic: "Regulations",
+    prompt: "A pilot plans to operate a Part 21-certificated Category 4 drone over people inside moving vehicles. What must the pilot check under § 107.145?",
+    choices: ["That Category 4 status exempts the drone from the approved Flight Manual", "That a broadcast module is installed even if the aircraft already uses Standard Remote ID", "That the flight complies with the approved Flight Manual or FAA operating limitations, which must not prohibit it"],
+    correctIndex: 2,
+    explanation: GOVERNED_FACTS.operationsOverPeople.movingVehicleCategory4
+  },
+  {
+    id: "exam-reg-19",
+    topic: "Regulations",
+    prompt: "During a routine flight outside a FRIA, the required Remote ID broadcast stops. What must the person at the controls do under Part 89?",
+    choices: ["Finish the planned flight if the drone remains in sight", "Land as soon as practicable", "Report it after flight and continue if telemetry is working"],
+    correctIndex: 1,
+    explanation: GOVERNED_FACTS.remoteId.broadcastLoss
   },
   {
     id: "exam-ops-12",

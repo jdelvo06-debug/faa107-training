@@ -459,8 +459,9 @@ const moduleBlueprints = [
       {
         id: "m2-8",
         kicker: "People and Vehicles",
-        title: "Operations Over People Use Categories",
+        title: "Operations Over People and Moving Vehicles",
         blocks: [
+          { type: "paragraph", text: GOVERNED_FACTS.operationsOverPeople.generalRule },
           {
             type: "table",
             headers: ["Category", "High-level idea"],
@@ -471,11 +472,35 @@ const moduleBlueprints = [
           },
           {
             type: "callout",
-            title: "Remote ID matters",
-            text: "Sustained flight over open-air assemblies has Remote ID conditions in the FAA operations-over-people rule."
+            title: "Open-air assemblies and FRIAs",
+            text: GOVERNED_FACTS.operationsOverPeople.assemblyFriaLimit
+          },
+          {
+            type: "callout",
+            title: "People inside moving vehicles (§ 107.145)",
+            text: GOVERNED_FACTS.operationsOverPeople.movingVehicleCategories1To3
+          },
+          {
+            type: "paragraph",
+            text: GOVERNED_FACTS.operationsOverPeople.movingVehicleCategory4
+          },
+          {
+            type: "callout",
+            title: "Public road or restricted site?",
+            text: "A Category 2 drone may not follow occupied cars from directly overhead on a public road. Sustained flight over occupied moving vehicles can qualify at a restricted test track if the drone stays within or over the site throughout the operation, all occupants of moving vehicles are on notice, and the flight meets the applicable Category 2 and Part 107 rules."
+          },
+          {
+            type: "paragraph",
+            text: GOVERNED_FACTS.operationsOverPeople.operatingFromVehicle
           }
         ],
-        sources: [faaPeopleSource]
+        sources: [
+          faaPeopleSource,
+          { label: OFFICIAL_REGULATORY_SOURCES.overHumanBeings.title, href: OFFICIAL_REGULATORY_SOURCES.overHumanBeings.url },
+          { label: OFFICIAL_REGULATORY_SOURCES.movingVehicleOperations.title, href: OFFICIAL_REGULATORY_SOURCES.movingVehicleOperations.url },
+          { label: OFFICIAL_REGULATORY_SOURCES.operatingFromMovingVehicles.title, href: OFFICIAL_REGULATORY_SOURCES.operatingFromMovingVehicles.url },
+          { label: OFFICIAL_REGULATORY_SOURCES.waiverEligibility.title, href: OFFICIAL_REGULATORY_SOURCES.waiverEligibility.url }
+        ]
       },
       {
         id: "m2-9",
@@ -508,23 +533,33 @@ const moduleBlueprints = [
         blocks: [
           {
             type: "paragraph",
-            text: "Remote ID allows identification and location information from a drone in flight to be received by other parties. Most drones that require registration must comply unless an exception applies."
+            text: `Remote ID broadcasts identification and location information from an aircraft in flight. ${GOVERNED_FACTS.remoteId.registration} That includes a 249 g drone used for a Part 107 flight.`
           },
           {
-            type: "bullets",
-            items: [
-              "Standard Remote ID may be built into the aircraft.",
-              "A broadcast module can be used for some aircraft.",
-              "Part 107 pilots register each device separately in inventory.",
-              "Remote ID supports airspace integration and public safety response."
+            type: "table",
+            headers: ["Compliance path", "What to check"],
+            rows: [
+              ["Standard Remote ID", GOVERNED_FACTS.remoteId.standard],
+              ["Remote ID broadcast module", GOVERNED_FACTS.remoteId.module],
+              ["FAA-Recognized Identification Area (FRIA)", GOVERNED_FACTS.remoteId.fria]
             ]
+          },
+          {
+            type: "paragraph",
+            text: `Register each Part 107 aircraft individually. When using Standard Remote ID or a broadcast module, enter the applicable Remote ID serial number on the aircraft’s registration. Confirm the broadcast equipment is working before takeoff. A FRIA still requires compliance with registration, airspace authorization, and other applicable Part 107 rules. ${GOVERNED_FACTS.operationsOverPeople.assemblyFriaLimit}`
+          },
+          {
+            type: "callout",
+            title: "Loss of broadcast",
+            text: GOVERNED_FACTS.remoteId.broadcastLoss
           }
         ],
         sources: [
-          {
-            label: "FAA: Remote Identification of Drones",
-            href: "https://www.faa.gov/uas/getting_started/remote_id"
-          }
+          { label: OFFICIAL_REGULATORY_SOURCES.remoteIdGuide.title, href: OFFICIAL_REGULATORY_SOURCES.remoteIdGuide.url },
+          { label: OFFICIAL_REGULATORY_SOURCES.registration.title, href: OFFICIAL_REGULATORY_SOURCES.registration.url },
+          { label: OFFICIAL_REGULATORY_SOURCES.remoteIdRequirement.title, href: OFFICIAL_REGULATORY_SOURCES.remoteIdRequirement.url },
+          { label: OFFICIAL_REGULATORY_SOURCES.remoteIdStandard.title, href: OFFICIAL_REGULATORY_SOURCES.remoteIdStandard.url },
+          { label: OFFICIAL_REGULATORY_SOURCES.remoteIdAlternatives.title, href: OFFICIAL_REGULATORY_SOURCES.remoteIdAlternatives.url }
         ]
       },
       {
