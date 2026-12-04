@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Mail, PlaneTakeoff } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { FAA107_SIGNUP_ORIGINS, requestSignupIntent } from "@/lib/signup-attribution";
 import { AuthPolicyLinks } from "@/components/auth-policy-links";
 import styles from "./modern-flight-school.module.css";
 
@@ -43,10 +44,15 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     setSubmitting(true);
     try {
       if (isSignup) {
+        const origin = window.location.origin;
+        const intent = FAA107_SIGNUP_ORIGINS.has(origin) ? await requestSignupIntent("email", email) : null;
         const { data, error: signUpError } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+          options: {
+            emailRedirectTo: `${origin}/auth/callback`,
+            data: intent ? { faa107_signup_intent: intent } : undefined,
+          },
         });
 
         if (signUpError) {
@@ -84,9 +90,15 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     setError(null);
     setSubmitting(true);
     try {
+      const origin = window.location.origin;
+      const authorizationUrl = FAA107_SIGNUP_ORIGINS.has(origin) ? await requestSignupIntent("google") : null;
+      if (authorizationUrl) {
+        window.location.assign(authorizationUrl);
+        return;
+      }
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo: `${window.location.origin}/auth/callback` },
+        options: { redirectTo: `${origin}/auth/callback` },
       });
 
       if (oauthError) setError(oauthError.message);
