@@ -60,6 +60,7 @@ jobs:
             psql_test < "$migration"
           done
           psql_test < supabase/tests/database_health_marker.sql
+          psql_test < supabase/tests/faa107_signup_counts.sql
       - run: npm test
       - name: Build without Supabase or cron credentials
         run: npm run build

@@ -27,13 +27,32 @@ Verify the production endpoint manually using its secret, check unauthorized req
 
 - **Shared-project restore.** Restore the authorized backup and compare migration history, the 22 retired tables, their grants and policies, and FAA progress access to the backup inventory. Apply only reviewed pending migrations. Keep the historical lockdown in shared-project history. Treat missing retired tables on a shared restore as an incomplete restore.
 - **Fresh FAA-only rehearsal.** Use a new local Supabase project with a unique project ID and unused ports. In a temporary work directory copy `supabase/config.toml` and all migrations except `20260918003255_database_health_and_retired_dronewire_lockdown.sql`. Keep this migration set confined to the FAA-only copy. Start the separate local stack with `supabase --workdir <temporary-workdir> start`. The forward migration creates the marker without creating retired-table fixtures or changing migration history in the source project. Verify the marker with the SQL check above, then call `/rest/v1/faa107_healthcheck?select=id,marker&id=eq.1` with the new local publishable key. Use the isolated local URL and key for app/auth rehearsals. Refer to the [Supabase local development guide](https://supabase.com/docs/guides/local-development/overview).
-- **Backup and restore.** Supabase Free users need their own exports for recoverability. An approved operator backup should cover schema, migration history, learner progress and its associated Auth users. Keep encrypted, access-controlled copies outside Git and rehearse restoring them in an isolated database before relying on them. Inventory provider settings, mail templates, credentials and any Storage objects separately. Verify data and the application before changing production routing. See [Supabase database backups](https://supabase.com/docs/guides/platform/backups) and [Backup and Restore using the CLI](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore).
+- **Backup and restore.** Supabase Free users need their own exports for recoverability. An approved operator backup should cover schema, migration history, learner progress, its associated Auth users, and the private FAA 107 signup totals. Keep encrypted, access-controlled copies outside Git and rehearse restoring them in an isolated database before relying on them. Inventory provider settings, mail templates, credentials and any Storage objects separately. Verify data and the application before changing production routing. See [Supabase database backups](https://supabase.com/docs/guides/platform/backups) and [Backup and Restore using the CLI](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore).
 
 ## Production monitoring and release evidence
 
 - Vercel Hobby runtime logs have a one-hour retention window and the daily job may run anywhere from 12:00 to 12:59 UTC. Capture the actual scheduled result while it is available. If the cron is relied on for availability, an approved external uptime check can detect database outages. Because a direct probe can succeed even when the scheduler misses a run, track the scheduled invocation result separately. Use the existing sanitized log fields and keep the bearer secret out of monitoring URLs and reports. See [Vercel Hobby limits](https://vercel.com/docs/plans/hobby) and [Vercel cron behavior](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs).
 - For an approved production release, record the reviewed Git SHA, passing CI run, applied database migration versions, Vercel deployment ID and canonical-domain verification. Record any prior deployment selected for rollback. Verify rollback compatibility with the retained database schema before promoting an older application.
 - In the approved Vercel project, verify `www.faa107training.org` redirects permanently to the apex with path and query preserved. The callback, account cookies, local progress and service worker all depend on the browser origin. Verify the actual redirect independently before counting this as complete. See [Vercel domain redirects](https://vercel.com/docs/domains/working-with-domains/deploying-and-redirecting).
+
+## FAA 107 signup totals
+
+The operator can run this read-only query in the Supabase SQL editor:
+
+```sql
+select count(*) as new_accounts,
+       count(*) filter (where method = 'email') as email_accounts,
+       count(*) filter (where method = 'google') as google_accounts
+from private.faa107_signup_events;
+```
+
+The table starts empty. Email counts when Auth creates the user, before email confirmation. Google counts when Auth creates the user and links the same transaction to a PKCE callback for either production origin. Signing in again, linking Google to an existing account, and study activity leave the totals alone. The totals measure account creations, so deleting an account leaves its contribution in place. Production test signups count if they create new accounts. Daily reporting uses UTC dates.
+
+Both methods consume a short-lived intent from the FAA 107 server. The email intent is bound to the normalized address and the Google kickoff creates the PKCE challenge on the FAA 107 server and binds its intent to that challenge. The registration endpoint signs these requests. Supabase keeps pending intents temporarily and prunes expired ones when registering new intents. Registration has a request-size limit, a short database deadline, and a cap on outstanding intents. Account creation can continue if tracking fails. Review the sanitized attribution warnings if counts are incomplete.
+
+**Release setup.** Apply the migration before enabling the feature on Vercel. Generate a dedicated 32-byte secret as 64 lowercase hex characters. Store the same secret in Vercel production as a sensitive server-only variable named `FAA107_SIGNUP_ATTRIBUTION_SECRET` and provision the singleton configuration row in `private.faa107_signup_attribution_config` through an approved privileged operation. Keep the value outside Git and operator logs. The app uses its existing publishable Supabase connection.
+
+After an approved release, use one fresh email signup and one fresh Google signup on the production site. Check that each provider increases by one, then repeat login and confirm the counts hold. Back up the signup-event table, excluding pending intents and the signing secret. Provision a fresh signing secret for a new environment.
 
 ## Keepalive improvement prepared 2026-10-04
 

@@ -4,16 +4,26 @@ const fs = require('node:fs');
 const path = require('node:path');
 const ts = require('typescript');
 
-function mount(t, submitCredentials, { mode = 'signup', hydrated = true } = {}) {
+function mount(t, submitCredentials, {
+  mode = 'signup', hydrated = true, origin = 'https://example.test', intent = 'test-intent',
+} = {}) {
   const originalWindow = global.window;
-  global.window = { location: { origin: 'https://example.test' } };
+  const redirects = [];
+  const intentCalls = [];
+  const oauthOptions = [];
+  const challenge = 'g'.repeat(43);
+  global.window = { location: { origin, assign: url => redirects.push(url) } };
   t.after(() => { global.window = originalWindow; });
   const slots = [];
   let cursor = 0, tree, oauthCalls = 0;
   let mountEffect;
   const auth = {
     [mode === 'signup' ? 'signUp' : 'signInWithPassword']: submitCredentials,
-    async signInWithOAuth() { oauthCalls++; return { error: null }; },
+    async signInWithOAuth({ options }) {
+      oauthCalls++;
+      oauthOptions.push(options);
+      return { data: { url: `https://auth.example.test/authorize?code_challenge=${challenge}` }, error: null };
+    },
   };
   const mockRequire = name => {
     if (name === 'react') return {
@@ -33,6 +43,10 @@ function mount(t, submitCredentials, { mode = 'signup', hydrated = true } = {}) 
     if (name === 'next/navigation') return { useRouter: () => ({ push() {}, refresh() {} }) };
     if (name === 'next/link') return { __esModule: true, default: 'a' };
     if (name === '@/lib/supabase/client') return { createClient: () => ({ auth }) };
+    if (name === '@/lib/signup-attribution') return {
+      FAA107_SIGNUP_ORIGINS: new Set(['https://faa107training.org', 'https://faa107-training.vercel.app']),
+      async requestSignupIntent(...args) { intentCalls.push(args); return intent; },
+    };
     if (name === '@/components/auth-policy-links') return { AuthPolicyLinks: 'div' };
     if (name === 'lucide-react') return new Proxy({}, { get: (_, key) => String(key) });
     if (name.endsWith('.css')) return { __esModule: true, default: {} };
@@ -65,6 +79,10 @@ function mount(t, submitCredentials, { mode = 'signup', hydrated = true } = {}) 
     alert: () => find(node => node.props.role === 'alert', tree),
     google: () => find(node => node.type === 'button' && node.props.type === 'button', tree),
     oauthCalls: () => oauthCalls,
+    oauthOptions,
+    intentCalls,
+    redirects,
+    challenge,
   };
 }
 
@@ -96,6 +114,54 @@ for (const mode of ['login', 'signup']) {
     assert.deepEqual(credentials, [{ email: 'learner@example.test', password: 'test-only-fixture' }]);
   });
 }
+
+test('email signup requests a server intent only on production origins', async t => {
+  for (const origin of [
+    'https://faa107training.org',
+    'https://faa107-training.vercel.app',
+    'http://localhost:3000',
+    'https://example.test',
+  ]) {
+    await t.test(origin, async t => {
+      const h = mount(t, async ({ options }) => {
+        const production = origin === 'https://faa107training.org' || origin === 'https://faa107-training.vercel.app';
+        assert.equal(options.emailRedirectTo, `${origin}/auth/callback`);
+        assert.deepEqual(options.data, production ? { faa107_signup_intent: 'test-intent' } : undefined);
+        return { data: { session: null }, error: null };
+      }, { origin });
+      await h.form().props.onSubmit(submitEvent());
+      h.render();
+      assert.ok(h.status());
+    });
+  }
+});
+
+test('email signup continues when a signup intent is unavailable', async t => {
+  const h = mount(t, async ({ options }) => {
+    assert.equal(options.data, undefined);
+    return { data: { session: null }, error: null };
+  }, { origin: 'https://faa107training.org', intent: null });
+  await h.form().props.onSubmit(submitEvent());
+  h.render();
+  assert.ok(h.status());
+});
+
+test('Google preserves ordinary sign-in when the site kickoff is unavailable', async t => {
+  const h = mount(t, async () => {}, { origin: 'https://faa107training.org', intent: null });
+  await h.google().props.onClick();
+  assert.deepEqual(h.intentCalls, [['google']]);
+  assert.equal(h.oauthOptions[0].redirectTo, 'https://faa107training.org/auth/callback');
+  assert.deepEqual(h.redirects, []);
+});
+
+test('Google navigates to the site-issued authorization URL without starting a second PKCE flow', async t => {
+  const url = 'https://auth.example.test/authorize';
+  const h = mount(t, async () => {}, { origin: 'https://faa107training.org', intent: url });
+  await h.google().props.onClick();
+  assert.deepEqual(h.intentCalls, [['google']]);
+  assert.equal(h.oauthCalls(), 0);
+  assert.deepEqual(h.redirects, [url]);
+});
 
 test('successful signup replaces credentials with confirmation instructions and prevents duplicate requests', async t => {
   let calls = 0, complete;

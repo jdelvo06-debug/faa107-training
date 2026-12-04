@@ -9,7 +9,7 @@ export default function PrivacyPage() {
   return (
     <article className={styles.legalPage}>
       <h1>Privacy Policy</h1>
-      <p>Last updated October 18, 2026</p>
+      <p>Last updated December 4, 2026</p>
       <p>This free FAA Part 107 study website is operated personally by {SITE_OPERATOR}, primarily for U.S. learners. For privacy questions or requests, email <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>. This support address forwards to the operator’s personal inbox.</p>
 
       <h2>Learning without an account</h2>
@@ -19,6 +19,7 @@ export default function PrivacyPage() {
       <p>Supabase provides email/password authentication and stores signed-in study progress so you can restore it across devices. Passwords are handled by Supabase Auth, not stored in study-progress records. Authentication uses session cookies to keep you signed in.</p>
       <p>If you choose Google sign-in, Google and Supabase process the sign-in and supply account information such as your email address, account identifier, name, and profile image when available. We use that information to identify your account, not to access your Gmail or Google Drive.</p>
       <p>Signed-in progress includes lesson completion and position, quiz and completed exam results, flashcard activity, and recent study activity. A browser cache supports local study and sync when connected. Eligible anonymous progress from the browser can be imported when you sign in; it is not uploaded merely because you visit the website.</p>
+      <p>We keep daily totals of new accounts created through this site, by sign-up method. The totals contain no names, email addresses, or account identifiers. Deleting an account leaves these aggregate totals in place.</p>
 
       <h2>Cookies, device storage, and offline use</h2>
       <p>We use authentication cookies for sign-in and local storage for study progress, unfinished exams, and sync state. A service worker can cache public course pages and assets for offline study. Authentication pages and account responses are excluded from the course cache.</p>
