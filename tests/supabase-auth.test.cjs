@@ -74,7 +74,7 @@ function renderDashboard({ user, loading, resetProgress, progressSync = { status
     if (specifier === "@/components/auth-provider") {
       return { useAuth: () => ({ user, loading, progressSync, resetProgress }) };
     }
-    if (specifier === "@/lib/site-policy") return { ACCOUNT_DELETION_URL: "mailto:support@opensentry.org?subject=FAA%20107%20account%20deletion%20request" };
+    if (specifier === "@/lib/site-policy") return require("../lib/site-policy.ts");
     if (specifier === "@/lib/course-metadata") {
       return { courseModuleMetadata: [] };
     }

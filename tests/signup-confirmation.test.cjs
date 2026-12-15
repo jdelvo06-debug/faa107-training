@@ -43,6 +43,7 @@ function mount(t, submitCredentials, {
     if (name === 'next/navigation') return { useRouter: () => ({ push() {}, refresh() {} }) };
     if (name === 'next/link') return { __esModule: true, default: 'a' };
     if (name === '@/lib/supabase/client') return { createClient: () => ({ auth }) };
+    if (name === '@/lib/site-policy') return require('../lib/site-policy.ts');
     if (name === '@/lib/signup-attribution') return {
       FAA107_SIGNUP_ORIGINS: new Set(['https://faa107training.org', 'https://faa107-training.vercel.app']),
       async requestSignupIntent(...args) { intentCalls.push(args); return intent; },
@@ -181,6 +182,7 @@ test('successful signup replaces credentials with confirmation instructions and 
   assert.ok(h.status());
   assert.match(JSON.stringify(h.status()), /Check your email/);
   assert.match(JSON.stringify(h.status()), /same browser and device/);
+  assert.ok(JSON.stringify(h.status()).includes('mailto:support@dronewire.org?subject=%5BFAA%20107%5D%20Support'));
 });
 
 test('a rate-limited signup keeps the form available for a deliberate retry', async t => {

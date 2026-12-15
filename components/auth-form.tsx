@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Mail, PlaneTakeoff } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { SUPPORT_EMAIL, SUPPORT_URL } from "@/lib/site-policy";
 import { FAA107_SIGNUP_ORIGINS, requestSignupIntent } from "@/lib/signup-attribution";
 import { AuthPolicyLinks } from "@/components/auth-policy-links";
 import styles from "./modern-flight-school.module.css";
@@ -128,7 +129,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           <div className={styles.authStatus} role="status">
             <h2>Check your email</h2>
             <p className={styles.authSuccess}>{message}</p>
-            <p>If it has not arrived, check your spam folder or contact <a href="mailto:support@opensentry.org">support@opensentry.org</a>.</p>
+            <p>If it has not arrived, check your spam folder or contact <a href={SUPPORT_URL}>{SUPPORT_EMAIL}</a>.</p>
           </div>
         ) : <>
         <form method="post" className={styles.authForm} onSubmit={handleEmailAuth}>
