@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Card, CardContent } from "@/components/ui/card";
 import styles from "@/components/modern-flight-school.module.css";
-import { EDUCATIONAL_DISCLAIMER, SITE_OPERATOR, SUPPORT_EMAIL } from "@/lib/site-policy";
+import { EDUCATIONAL_DISCLAIMER, INFO_EMAIL, INFO_URL, SITE_OPERATOR } from "@/lib/site-policy";
 
 export const metadata: Metadata = {
   title: "About the FAA Part 107 Training Platform",
@@ -33,7 +33,7 @@ export default function AboutPage() {
             or Google sign-in. Signed-in progress also has a local browser cache; unfinished exams stay on this device.
           </p>
           <p>{EDUCATIONAL_DISCLAIMER}</p>
-          <p>Operated personally by {SITE_OPERATOR}, primarily for U.S. learners. Contact: <a className="underline" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.</p>
+          <p>Operated personally by {SITE_OPERATOR}, primarily for U.S. learners. Contact: <a className="underline" href={INFO_URL}>{INFO_EMAIL}</a>.</p>
         </CardContent>
       </Card>
     </div>

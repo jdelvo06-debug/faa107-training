@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ACCOUNT_DELETION_URL, SITE_OPERATOR, SUPPORT_EMAIL } from "@/lib/site-policy";
+import { ACCOUNT_DELETION_URL, SITE_OPERATOR, SUPPORT_EMAIL, SUPPORT_URL } from "@/lib/site-policy";
 import styles from "@/components/modern-flight-school.module.css";
 
 export const metadata: Metadata = { title: "Privacy | FAA Part 107 Training" };
@@ -10,7 +10,7 @@ export default function PrivacyPage() {
     <article className={styles.legalPage}>
       <h1>Privacy Policy</h1>
       <p>Last updated December 4, 2026</p>
-      <p>This free FAA Part 107 study website is operated personally by {SITE_OPERATOR}, primarily for U.S. learners. For privacy questions or requests, email <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>. This support address forwards to the operator’s personal inbox.</p>
+      <p>This free FAA Part 107 study website is operated personally by {SITE_OPERATOR}, primarily for U.S. learners. For privacy questions or requests, email <a href={SUPPORT_URL}>{SUPPORT_EMAIL}</a>. This support address forwards to the operator’s personal inbox.</p>
 
       <h2>Learning without an account</h2>
       <p>You can study without signing up. Anonymous lesson progress, quiz and exam results, flashcard activity, and recent study activity are saved in your browser’s local storage, rather than in a cloud progress account. Unfinished exams stay in the browser where you started them, in separate drafts for each account and for guest study. Opening the website still sends ordinary web requests to our hosting provider.</p>
