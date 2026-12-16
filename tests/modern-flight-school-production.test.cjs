@@ -39,6 +39,16 @@ test("production landing page uses the approved photographic hero and learning p
   assert.match(landing, /<strong>70%<\/strong> passing score/);
 });
 
+test("the homepage introduction links to Drone Wire outside the shared course header", () => {
+  const landing = read("app/page.tsx");
+  const link = landing.match(/<a\s+[^>]*href="https:\/\/dronewire\.org\/"[^>]*>[\s\S]*?<\/a>/);
+  assert.ok(link && link.index < landing.indexOf("Remote pilot study"));
+  assert.match(link[0], /target="_blank"/);
+  assert.match(link[0], /rel="noopener noreferrer"/);
+  assert.match(link[0], /Drone Wire[\s\S]*opens in a new tab/);
+  assert.doesNotMatch(read("components/modern-flight-school-shell.tsx"), /href="https:\/\/dronewire\.org\/"/);
+});
+
 test("production dashboard adopts the approved hierarchy without losing learner controls", () => {
   const dashboard = read("components/dashboard-summary.tsx");
 
