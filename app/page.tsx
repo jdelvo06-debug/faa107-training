@@ -23,6 +23,15 @@ export default function LandingPage() {
     <div>
       <section className={styles.landingHero}>
         <div className={styles.heroCopy}>
+          <a
+            href="https://dronewire.org/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="-mt-10 mb-2 inline-flex min-h-8 items-center gap-1 self-start text-sm font-semibold text-[var(--flight-blue)] underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            Drone Wire <ArrowUpRight size={15} aria-hidden="true" />
+            <span className={styles.srOnly}> (opens in a new tab)</span>
+          </a>
           <p className={styles.eyebrow}>Remote pilot study</p>
           <h1><span>Part 107</span><span>Proficiency</span></h1>
           <p className={styles.heroStatement}>
